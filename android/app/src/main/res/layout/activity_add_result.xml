@@ -1,0 +1,265 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Add result"
+            android:textColor="@color/text_primary"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Entered by you, stored on this phone only."
+            android:textColor="@color/text_muted"
+            android:textSize="12sp" />
+
+        <ImageView
+            android:id="@+id/form_photo"
+            android:layout_width="match_parent"
+            android:layout_height="170dp"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_card"
+            android:contentDescription="@null"
+            android:scaleType="centerCrop" />
+
+        <TextView
+            android:id="@+id/attach_button"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_chip"
+            android:paddingLeft="16dp"
+            android:paddingTop="9dp"
+            android:paddingRight="16dp"
+            android:paddingBottom="9dp"
+            android:text="ATTACH SCREENSHOT (OPTIONAL)"
+            android:textColor="@color/text_primary"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <TextView
+            style="@style/FormLabel"
+            android:text="SERIES" />
+
+        <Spinner
+            android:id="@+id/form_series"
+            style="@style/FormSpinner" />
+
+        <EditText
+            android:id="@+id/form_series_custom"
+            style="@style/FormField"
+            android:hint="Custom series / event name"
+            android:visibility="gone" />
+
+        <TextView
+            style="@style/FormLabel"
+            android:text="CATEGORY" />
+
+        <LinearLayout
+            android:id="@+id/form_category_container"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:orientation="horizontal" />
+
+        <TextView
+            style="@style/FormLabel"
+            android:text="TRACK" />
+
+        <Spinner
+            android:id="@+id/form_track"
+            style="@style/FormSpinner" />
+
+        <EditText
+            android:id="@+id/form_track_custom"
+            style="@style/FormField"
+            android:hint="Custom track name"
+            android:visibility="gone" />
+
+        <TextView
+            style="@style/FormLabel"
+            android:text="CAR (SETS THE CLASS)" />
+
+        <Spinner
+            android:id="@+id/form_car"
+            style="@style/FormSpinner" />
+
+        <TextView
+            android:id="@+id/form_class_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:textColor="@color/text_secondary"
+            android:textSize="13sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <EditText
+                android:id="@+id/form_grid"
+                style="@style/FormField"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:hint="Grid pos *"
+                android:inputType="number" />
+
+            <EditText
+                android:id="@+id/form_finish"
+                style="@style/FormField"
+                android:layout_width="0dp"
+                android:layout_marginLeft="12dp"
+                android:layout_weight="1"
+                android:hint="Finish pos *"
+                android:inputType="number" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Places gained/lost is worked out from grid vs finish."
+            android:textColor="@color/text_muted"
+            android:textSize="11sp" />
+
+        <TextView
+            style="@style/FormLabel"
+            android:text="DR AFTER THIS RACE" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <Spinner
+                android:id="@+id/form_dr_tier"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1.4"
+                android:background="@drawable/bg_card"
+                android:padding="6dp" />
+
+            <Spinner
+                android:id="@+id/form_dr_num"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="8dp"
+                android:layout_weight="0.7"
+                android:background="@drawable/bg_card"
+                android:padding="6dp" />
+
+            <TextView
+                android:id="@+id/dr_dir_up"
+                style="@style/DirChip"
+                android:text="▲" />
+
+            <TextView
+                android:id="@+id/dr_dir_down"
+                style="@style/DirChip"
+                android:text="▼" />
+
+            <TextView
+                android:id="@+id/dr_dir_flat"
+                style="@style/DirChip"
+                android:text="—" />
+        </LinearLayout>
+
+        <TextView
+            style="@style/FormLabel"
+            android:text="SR AFTER THIS RACE" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <Spinner
+                android:id="@+id/form_sr_tier"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1.4"
+                android:background="@drawable/bg_card"
+                android:padding="6dp" />
+
+            <Spinner
+                android:id="@+id/form_sr_num"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="8dp"
+                android:layout_weight="0.7"
+                android:background="@drawable/bg_card"
+                android:padding="6dp" />
+
+            <TextView
+                android:id="@+id/sr_dir_up"
+                style="@style/DirChip"
+                android:text="▲" />
+
+            <TextView
+                android:id="@+id/sr_dir_down"
+                style="@style/DirChip"
+                android:text="▼" />
+
+            <TextView
+                android:id="@+id/sr_dir_flat"
+                style="@style/DirChip"
+                android:text="—" />
+        </LinearLayout>
+
+        <TextView
+            style="@style/FormLabel"
+            android:text="DATE RACED" />
+
+        <TextView
+            android:id="@+id/form_date_button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:background="@drawable/bg_card"
+            android:paddingLeft="14dp"
+            android:paddingTop="13dp"
+            android:paddingRight="14dp"
+            android:paddingBottom="13dp"
+            android:textColor="@color/text_primary"
+            android:textSize="15sp" />
+
+        <TextView
+            android:id="@+id/form_error"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:textColor="@color/live_red"
+            android:textSize="13sp"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/save_button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:background="@drawable/rainbow_gradient"
+            android:gravity="center"
+            android:paddingTop="14dp"
+            android:paddingBottom="14dp"
+            android:text="SAVE RESULT"
+            android:textColor="#0B0D10"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+</ScrollView>

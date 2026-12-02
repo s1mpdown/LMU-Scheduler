@@ -1,0 +1,38 @@
+Bundled class photos - Wikimedia Commons
+============================================
+
+LMP3 - Ligier JS P320
+  File:   File:Prototype Cup Germany, Ligier JS P320 (53985546485).jpg
+  Author: Der Alf
+  License: CC BY 2.0
+  Source: https://commons.wikimedia.org/wiki/File:Prototype_Cup_Germany,_Ligier_JS_P320_(53985546485).jpg
+
+LMP2 - Oreca 07
+  File:   File:Dragonspeed Oreca 07 Maldonado Silverstone 2018.jpg
+  Author: John Chapman
+  License: CC BY-SA 4.0
+  Source: https://commons.wikimedia.org/wiki/File:Dragonspeed_Oreca_07_Maldonado_Silverstone_2018.jpg
+
+Hypercar - Porsche 963
+  File:   File:12 Jota Lone Star Le Mans WEC.jpg
+  Author: Dylantk0ch
+  License: CC BY 4.0
+  Source: https://commons.wikimedia.org/wiki/File:12_Jota_Lone_Star_Le_Mans_WEC.jpg
+
+LMGT3 - Mercedes-AMG GT3 Evo
+  File:   File:Gilbert Korthoff Motorsports's Mercedes-AMG GT3 Evo at the 2021 Road Race Show Case.jpg
+  Author: Arturo Hurtado
+  License: CC BY 2.0
+  Source: https://commons.wikimedia.org/wiki/File:Gilbert_Korthoff_Motorsports%27s_Mercedes-AMG_GT3_Evo_at_the_2021_Road_Race_Show_Case.jpg
+
+GTE - Porsche 911 RSR
+  File:   File:Porsche 991 RSR GTE (24460179561).jpg
+  Author: David Merrett from Daventry, England
+  License: CC BY 2.0
+  Source: https://commons.wikimedia.org/wiki/File:Porsche_991_RSR_GTE_(24460179561).jpg
+
+Fallback / multiclass - Toyota GR010 Hybrid
+  File:   File:2023 6 Hours of Spa-Francorchamps Toyota Gazoo Racing Toyota GR010 Hybrid No.7 (DSC03150).jpg
+  Author: MarcelX42
+  License: CC BY-SA 4.0
+  Source: https://commons.wikimedia.org/wiki/File:2023_6_Hours_of_Spa-Francorchamps_Toyota_Gazoo_Racing_Toyota_GR010_Hybrid_No.7_(DSC03150).jpg

@@ -1,0 +1,96 @@
+package dev.jett.lmuschedule.model
+
+import org.json.JSONObject
+import java.time.Instant
+
+/**
+ * The stable internal schedule contract.
+ *
+ * Everything upstream (the Python fetcher in /fetcher, the in-app
+ * SiteFetcher) produces JSON in exactly this shape; everything downstream
+ * (tier pages, home-screen widget) consumes only this model. When
+ * RaceControl's site changes, only the producers change.
+ *
+ * JSON shape:
+ * {
+ *   "generated_at_utc": "2026-12-02T17:48:11Z",
+ *   "races":   [ {tier, series, track, duration_min, starts_utc[]}, ... ],
+ *   "specials":[ ...same race objects... ]
+ * }
+ */
+data class Race(
+    val series: String,
+    val track: String,
+    val tier: String, // Bronze | Silver | Gold | Special
+    val durationMin: Int,
+    val startsMs: List<Long> // UTC epoch millis, ascending
+) {
+    fun endOf(startMs: Long): Long = startMs + durationMin * 60_000L
+
+    /** Start of the race running right now, if any. */
+    fun liveStart(nowMs: Long): Long? =
+        startsMs.firstOrNull { s -> nowMs >= s && nowMs < endOf(s) }
+
+    /** First start strictly in the future. */
+    fun nextStart(nowMs: Long): Long? = startsMs.firstOrNull { it > nowMs }
+
+    /** Starts not yet finished (live one first, then upcoming). */
+    fun relevantStarts(nowMs: Long): List<Long> =
+        startsMs.filter { endOf(it) > nowMs }
+}
+
+data class Schedule(
+    val generatedAtMs: Long,
+    val races: List<Race>,
+    val specials: List<Race>
+) {
+    fun racesForTier(tier: String): List<Race> =
+        if (tier == TIER_SPECIAL) specials else races.filter { it.tier == tier }
+
+    fun allRaces(): List<Race> = races + specials
+
+    companion object {
+        const val TIER_SPECIAL = "Special"
+        val TIERS = listOf("Bronze", "Silver", "Gold", TIER_SPECIAL)
+
+        private fun parseRace(o: JSONObject): Race {
+            val arr = o.getJSONArray("starts_utc")
+            val starts = ArrayList<Long>(arr.length())
+            for (i in 0 until arr.length()) {
+                starts.add(Instant.parse(arr.getString(i)).toEpochMilli())
+            }
+            return Race(
+                series = o.optString("series"),
+                track = o.optString("track"),
+                tier = o.optString("tier"),
+                durationMin = o.optInt("duration_min"),
+                startsMs = starts.sorted()
+            )
+        }
+
+        private fun parseRaceArray(root: JSONObject, key: String): List<Race> {
+            val arr = root.optJSONArray(key) ?: return emptyList()
+            val out = ArrayList<Race>(arr.length())
+            for (i in 0 until arr.length()) out.add(parseRace(arr.getJSONObject(i)))
+            return out
+        }
+
+        /** Parse the main schedule JSON (races; specials in it are ignored in
+         *  favour of the hand-seeded specials file, which is merged here). */
+        fun parse(mainJson: String, specialsSeedJson: String?): Schedule {
+            val root = JSONObject(mainJson)
+            val generated = root.optString("generated_at_utc")
+            val generatedMs = try {
+                Instant.parse(generated).toEpochMilli()
+            } catch (e: Exception) {
+                0L
+            }
+            val specials = if (specialsSeedJson != null) {
+                parseRaceArray(JSONObject(specialsSeedJson), "specials")
+            } else {
+                parseRaceArray(root, "specials")
+            }
+            return Schedule(generatedMs, parseRaceArray(root, "races"), specials)
+        }
+    }
+}

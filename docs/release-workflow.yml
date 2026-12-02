@@ -1,0 +1,53 @@
+name: Release APK
+
+# Tag a commit vX.Y (e.g. v1.1) and push the tag: this workflow builds
+# the release APK, signs it with the SAME keystore that signed v1.0
+# (from the KEYSTORE_BASE64 secret — a different key would make Android
+# refuse the update), and publishes a GitHub Release with the asset
+# named LMU-Scheduler-vX.Y.apk, which the in-app updater picks up.
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Decode signing keystore
+        run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/release.keystore"
+
+      - name: Build release APK
+        working-directory: android
+        env:
+          LMU_KEYSTORE_PATH: ${{ runner.temp }}/release.keystore
+          LMU_KEYSTORE_PASSWORD: android
+          LMU_KEY_ALIAS: androiddebugkey
+          LMU_KEY_PASSWORD: android
+        run: gradle :app:assembleRelease --no-daemon
+
+      - name: Stage the asset under its predictable name
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          cp android/app/build/outputs/apk/release/app-release.apk "LMU-Scheduler-v${VERSION}.apk"
+
+      - name: Publish the release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: LMU-Scheduler-v*.apk
+          generate_release_notes: true

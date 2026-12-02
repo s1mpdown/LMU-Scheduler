@@ -1,0 +1,13 @@
+# Build outputs
+.gradle/
+build/
+*/build/
+
+# Local machine config
+local.properties
+
+# APKs and signing material — never commit these
+*.apk
+*.keystore
+*.jks
+keystore-base64.txt

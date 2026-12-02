@@ -1,0 +1,51 @@
+{
+  "lmp3": {
+    "file": "File:Duqueine D08 LMP3 DKR Engineering (54745935184).jpg",
+    "license": "CC0",
+    "artist": "crash71100",
+    "page": "https://commons.wikimedia.org/wiki/File:Duqueine_D08_LMP3_DKR_Engineering_(54745935184).jpg",
+    "bytes": 389593
+  },
+  "lmp2": {
+    "file": "File:Dragonspeed Oreca 07 Maldonado Silverstone 2018.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "John Chapman",
+    "page": "https://commons.wikimedia.org/wiki/File:Dragonspeed_Oreca_07_Maldonado_Silverstone_2018.jpg",
+    "bytes": 169607
+  },
+  "hypercar": {
+    "file": "File:12 Jota Lone Star Le Mans WEC.jpg",
+    "license": "CC BY 4.0",
+    "artist": "Dylantk0ch",
+    "page": "https://commons.wikimedia.org/wiki/File:12_Jota_Lone_Star_Le_Mans_WEC.jpg",
+    "bytes": 138734
+  },
+  "gte": {
+    "file": "File:Porsche 991 RSR GTE (24460179561).jpg",
+    "license": "CC BY 2.0",
+    "artist": "David Merrett from Daventry, England",
+    "page": "https://commons.wikimedia.org/wiki/File:Porsche_991_RSR_GTE_(24460179561).jpg",
+    "bytes": 216448
+  },
+  "lmgt3": {
+    "file": "File:Gilbert Korthoff Motorsports's Mercedes-AMG GT3 Evo at the 2021 Road Race Show Case.jpg",
+    "license": "CC BY 2.0",
+    "artist": "Arturo Hurtado",
+    "page": "https://commons.wikimedia.org/wiki/File:Gilbert_Korthoff_Motorsports%27s_Mercedes-AMG_GT3_Evo_at_the_2021_Road_Race_Show_Case.jpg",
+    "bytes": 333394
+  },
+  "grid": {
+    "file": "File:2023 6 Hours of Spa-Francorchamps Toyota Gazoo Racing Toyota GR010 Hybrid No.7 (DSC03150).jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "MarcelX42",
+    "page": "https://commons.wikimedia.org/wiki/File:2023_6_Hours_of_Spa-Francorchamps_Toyota_Gazoo_Racing_Toyota_GR010_Hybrid_No.7_(DSC03150).jpg",
+    "bytes": 179285
+  },
+  "lmp3_alt": {
+    "file": "File:Prototype Cup Germany, Ligier JS P320 (53985546485).jpg",
+    "license": "CC BY 2.0",
+    "artist": "Der Alf",
+    "page": "https://commons.wikimedia.org/wiki/File:Prototype_Cup_Germany,_Ligier_JS_P320_(53985546485).jpg",
+    "bytes": 214728
+  }
+}

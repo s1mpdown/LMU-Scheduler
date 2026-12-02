@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#0B0E14</color>
+    <color name="surface">#151A24</color>
+    <color name="surface2">#1E2635</color>
+    <color name="stroke">#2A3345</color>
+    <color name="text_primary">#F2F5F9</color>
+    <color name="text_secondary">#C3CEDD</color>
+    <color name="text_muted">#9AA7B8</color>
+    <color name="live_red">#FF453A</color>
+    <color name="gain_green">#34C759</color>
+    <color name="bronze">#D08A4E</color>
+    <color name="silver">#C7CEDA</color>
+    <color name="gold">#FFC93C</color>
+    <color name="special">#BF5AF2</color>
+</resources>

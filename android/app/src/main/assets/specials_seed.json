@@ -1,0 +1,30 @@
+{
+  "source": "Hand-seeded from the official LMU Special Events card (not scraped: the public RaceControl site does not list official Special Events).",
+  "specials": [
+    {
+      "tier": "Special",
+      "tier_raw": "special",
+      "series": "6 Hours of Silverstone",
+      "track": "Silverstone (WEC)",
+      "duration_min": 360,
+      "classes": "Hypercar & LMGT3",
+      "starts_utc": [
+        "2026-12-04T02:00:00Z",
+        "2026-12-04T07:00:00Z",
+        "2026-12-04T12:00:00Z",
+        "2026-12-04T17:00:00Z",
+        "2026-12-04T22:00:00Z",
+        "2026-12-05T02:00:00Z",
+        "2026-12-05T07:00:00Z",
+        "2026-12-05T12:00:00Z",
+        "2026-12-05T17:00:00Z",
+        "2026-12-05T22:00:00Z",
+        "2026-12-06T02:00:00Z",
+        "2026-12-06T07:00:00Z",
+        "2026-12-06T12:00:00Z",
+        "2026-12-06T17:00:00Z",
+        "2026-12-06T22:00:00Z"
+      ]
+    }
+  ]
+}
