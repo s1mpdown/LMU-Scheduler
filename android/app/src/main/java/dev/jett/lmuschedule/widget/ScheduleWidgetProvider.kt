@@ -7,8 +7,8 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.PowerManager
 import android.os.SystemClock
-import android.view.View
 import android.widget.RemoteViews
 import androidx.core.content.ContextCompat
 import dev.jett.lmuschedule.R
@@ -19,29 +19,34 @@ import dev.jett.lmuschedule.util.ClassImage
 import dev.jett.lmuschedule.util.TimeFmt
 
 /**
- * 4x2 home-screen widget: big local clock (a system TextClock), the next
- * race with a SMALL pre-scaled class thumbnail, and a Chronometer that
- * counts DOWN to the start and flips to a stopwatch at the start
- * (elapsed + remaining, since LMU races are timed). TextClock and
- * Chronometer are rendered by the launcher itself — they tick every
- * second without waking the app. A one-shot alarm at the next start/end
- * boundary wakes the provider to flip modes; the 30-minute
- * updatePeriodMillis is only a backstop. The clock is schedule-based
- * (start + duration), not telemetry.
+ * 4x2 home-screen widget — v1.2 redesign (Ari's verdict on v1.1: "widget
+ * work but weird and only see one races at the time").
  *
- * v1.1 RELIABILITY REWRITE — v1.0's widget failed to render on One UI
- * ("Couldn't add widget"). Hardening applied on every front:
- *  - Rendering is SYNCHRONOUS inside onUpdate (local JSON parse only).
- *    v1.0 used goAsync() + a worker thread; if the process was killed or
- *    stalled before updateAppWidget, the launcher showed its error view.
- *  - EVERY step is guarded: a data-load failure degrades to the no-data
- *    state, and any remaining failure degrades to a minimal text-only
- *    fallback layout, so the widget always renders SOMETHING.
- *  - The photo is a pre-scaled ~336px thumbnail (wimg_*), never the
- *    1280px card image — the v1.0 widget made the launcher decode a
- *    full-size bitmap for an 84dp slot.
- *  - The layout uses only views from the documented RemoteViews
- *    whitelist (the rainbow strip is an ImageView, not a plain View).
+ *  - The race photo is now the FULL-BLEED BACKGROUND of the card, with
+ *    all text on top over a gradient scrim (bg_widget_scrim). The photo
+ *    is an 800px pre-scaled variant (wbg_*) referenced BY RESOURCE ID —
+ *    no bitmap ever crosses the RemoteViews transaction, keeping the
+ *    payload as small as v1.1's.
+ *  - The widget LOOPS through tiers: next Bronze race → next Silver →
+ *    next Gold → repeat, ~9 s per slide. The local clock (a system
+ *    TextClock) is pinned and never part of the rotation.
+ *  - Each slide is ALWAYS a countdown to that tier's next FUTURE start.
+ *    The widget never shows a live/stopwatch state (Ari's rule): the
+ *    moment a start passes, the tier's slot advances to the following
+ *    race in the same tier. No LIVE badge, no ELAPSED/LEFT here — the
+ *    in-app cards keep the live behaviour, the widget does not.
+ *  - Rotation engine: a self-rescheduling alarm chain. Every render
+ *    arms the next tick (~9 s while the screen is interactive, 60 s
+ *    while it is off, via setAndAllowWhileIdle — no exact-alarm
+ *    permission needed). Each tick re-renders synchronously from the
+ *    local cache with the next slide index. The chain re-arms on every
+ *    system update and data refresh, and stops when no widgets remain.
+ *    (ViewFlipper auto-flip was rejected: whether the One UI host
+ *    honours autoStart is not verifiable from here, and a stalled
+ *    flipper fails silently. The alarm chain is deterministic.)
+ *  - Reliability rules from v1.1 all stand: synchronous render inside
+ *    the broadcast, every step guarded, any failure degrades to the
+ *    minimal text-only fallback layout.
  */
 class ScheduleWidgetProvider : AppWidgetProvider() {
 
@@ -50,22 +55,40 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray
     ) {
-        renderAll(context, appWidgetManager, appWidgetIds)
+        renderAll(context, appWidgetManager, appWidgetIds, advance = false)
     }
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
-        if (intent.action == ACTION_BOUNDARY) {
+        if (intent.action == ACTION_ROTATE) {
             val mgr = AppWidgetManager.getInstance(context)
             val ids = mgr.getAppWidgetIds(
                 ComponentName(context, ScheduleWidgetProvider::class.java)
             )
-            if (ids.isNotEmpty()) renderAll(context, mgr, ids)
+            if (ids.isNotEmpty()) renderAll(context, mgr, ids, advance = true)
+        }
+    }
+
+    override fun onDisabled(context: Context) {
+        super.onDisabled(context)
+        try {
+            val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            am.cancel(rotateIntent(context))
+        } catch (t: Throwable) {
+            // Nothing to clean up if this fails.
         }
     }
 
     companion object {
-        const val ACTION_BOUNDARY = "dev.jett.lmuschedule.action.RACE_BOUNDARY"
+        const val ACTION_ROTATE = "dev.jett.lmuschedule.action.WIDGET_ROTATE"
+
+        private const val PREFS = "widget_state"
+        private const val KEY_SLIDE = "slide_index"
+        private const val ROTATE_MS = 9_000L
+        private const val ROTATE_SLOW_MS = 60_000L
+
+        /** The loop, in order. Specials are not part of the widget loop. */
+        private val LOOP_TIERS = listOf("Bronze", "Silver", "Gold")
 
         /** Safe to call from any thread (used by RefreshWorker). */
         fun updateAll(context: Context) {
@@ -74,53 +97,55 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 val ids = mgr.getAppWidgetIds(
                     ComponentName(context, ScheduleWidgetProvider::class.java)
                 )
-                if (ids.isNotEmpty()) renderAll(context, mgr, ids)
+                if (ids.isNotEmpty()) renderAll(context, mgr, ids, advance = false)
             } catch (t: Throwable) {
                 // A background refresh must never crash the worker.
             }
         }
 
-        private data class State(
-            val race: Race?,
-            val liveStart: Long?,
-            val nextStart: Long?,
-            val boundaryMs: Long?
-        )
+        /** One tier's slide: its next race with a FUTURE start, if any. */
+        private data class Slide(val tier: String, val race: Race?, val startMs: Long?)
 
-        private fun computeState(context: Context, now: Long): State {
+        private fun computeSlides(context: Context, now: Long): List<Slide> {
             // Guarded: corrupt cache or parse trouble must degrade to
-            // the no-data widget, never to a dead widget.
-            val all = try {
-                ScheduleRepository.load(context).allRaces()
+            // empty slides, never to a dead widget.
+            val schedule = try {
+                ScheduleRepository.load(context)
             } catch (t: Throwable) {
-                return State(null, null, null, null)
+                null
             }
-            val live = all.mapNotNull { r ->
-                r.liveStart(now)?.let { s -> r to s }
-            }.minByOrNull { it.second }
-            if (live != null) {
-                return State(live.first, live.second, null, live.first.endOf(live.second))
+            return LOOP_TIERS.map { tier ->
+                val best = schedule?.racesForTier(tier)?.mapNotNull { r ->
+                    // nextStart is strictly future: a race that has
+                    // started is skipped for its NEXT occurrence, and a
+                    // live race never occupies the slot.
+                    r.nextStart(now)?.let { s -> r to s }
+                }?.minByOrNull { it.second }
+                Slide(tier, best?.first, best?.second)
             }
-            val next = all.mapNotNull { r ->
-                r.nextStart(now)?.let { s -> r to s }
-            }.minByOrNull { it.second }
-            return State(next?.first, null, next?.second, next?.second)
         }
 
         private fun renderAll(
             context: Context,
             mgr: AppWidgetManager,
-            ids: IntArray
+            ids: IntArray,
+            advance: Boolean
         ) {
             val now = System.currentTimeMillis()
-            val state = try {
-                computeState(context, now)
+            val slides = try {
+                computeSlides(context, now)
             } catch (t: Throwable) {
-                State(null, null, null, null)
+                LOOP_TIERS.map { Slide(it, null, null) }
             }
+            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            var index = prefs.getInt(KEY_SLIDE, 0)
+            if (advance) index += 1
+            index = Math.floorMod(index, slides.size)
+            prefs.edit().putInt(KEY_SLIDE, index).apply()
+
             for (id in ids) {
                 try {
-                    mgr.updateAppWidget(id, buildViews(context, state, now))
+                    mgr.updateAppWidget(id, buildViews(context, slides, index, now))
                 } catch (t: Throwable) {
                     try {
                         mgr.updateAppWidget(id, fallbackViews(context))
@@ -130,9 +155,9 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 }
             }
             try {
-                scheduleBoundaryAlarm(context, state.boundaryMs)
+                scheduleRotate(context)
             } catch (t: Throwable) {
-                // Alarm is an optimisation; the 30-min period still runs.
+                // The 30-minute updatePeriodMillis backstop still runs.
             }
         }
 
@@ -151,94 +176,88 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             return views
         }
 
-        private fun buildViews(context: Context, state: State, now: Long): RemoteViews {
+        private fun buildViews(
+            context: Context,
+            slides: List<Slide>,
+            index: Int,
+            now: Long
+        ): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_schedule)
             val rt = SystemClock.elapsedRealtime()
+            val slide = slides[index]
 
             views.setTextViewText(R.id.widget_date, TimeFmt.day(now))
             views.setOnClickPendingIntent(R.id.widget_root, launchIntent(context))
-
-            val race = state.race
-            if (race == null) {
-                views.setTextViewText(R.id.widget_tier, "LMU")
-                views.setTextViewText(R.id.widget_series, "No upcoming races")
-                views.setTextViewText(R.id.widget_track, "Open the app to refresh")
-                views.setTextViewText(R.id.widget_startinfo, "")
-                views.setImageViewResource(R.id.widget_photo, ClassImage.widgetFallback())
-                views.setTextViewText(R.id.widget_state_label, "NO DATA")
-                views.setChronometer(R.id.widget_chrono_main, rt, null, false)
-                views.setViewVisibility(R.id.widget_state_label2, View.GONE)
-                views.setViewVisibility(R.id.widget_chrono_second, View.GONE)
-                return views
-            }
-
-            views.setImageViewResource(R.id.widget_photo, ClassImage.forWidget(race))
-            views.setTextViewText(R.id.widget_series, race.series)
-            views.setTextViewText(R.id.widget_track, race.track)
+            views.setTextViewText(
+                R.id.widget_dots,
+                slides.indices.joinToString("  ") { if (it == index) "●" else "○" }
+            )
 
             val tierColor = ContextCompat.getColor(
                 context,
-                when (race.tier) {
+                when (slide.tier) {
                     "Bronze" -> R.color.bronze
                     "Silver" -> R.color.silver
                     "Gold" -> R.color.gold
                     else -> R.color.special
                 }
             )
+            views.setTextViewText(R.id.widget_tier, slide.tier.uppercase())
+            views.setTextColor(R.id.widget_tier, tierColor)
 
-            if (state.liveStart != null) {
-                val end = race.endOf(state.liveStart)
-                views.setTextViewText(
-                    R.id.widget_tier, (race.tier + " · LIVE").uppercase()
-                )
-                views.setTextColor(
-                    R.id.widget_tier,
-                    ContextCompat.getColor(context, R.color.live_red)
-                )
-                views.setTextViewText(
-                    R.id.widget_startinfo, "Ends ${TimeFmt.time(end)}"
-                )
-                views.setTextViewText(R.id.widget_state_label, "ELAPSED")
-                views.setChronometer(
-                    R.id.widget_chrono_main, rt - (now - state.liveStart), null, true
-                )
-                views.setChronometerCountDown(R.id.widget_chrono_main, false)
-                views.setViewVisibility(R.id.widget_state_label2, View.VISIBLE)
-                views.setViewVisibility(R.id.widget_chrono_second, View.VISIBLE)
-                views.setChronometer(
-                    R.id.widget_chrono_second, rt + (end - now), null, true
-                )
-                views.setChronometerCountDown(R.id.widget_chrono_second, true)
-            } else if (state.nextStart != null) {
-                views.setTextViewText(R.id.widget_tier, race.tier.uppercase())
-                views.setTextColor(R.id.widget_tier, tierColor)
-                views.setTextViewText(
-                    R.id.widget_startinfo, "Starts ${TimeFmt.dayTime(state.nextStart)}"
-                )
-                views.setTextViewText(R.id.widget_state_label, "STARTS IN")
-                views.setChronometer(
-                    R.id.widget_chrono_main, rt + (state.nextStart - now), null, true
-                )
-                views.setChronometerCountDown(R.id.widget_chrono_main, true)
-                views.setViewVisibility(R.id.widget_state_label2, View.GONE)
-                views.setViewVisibility(R.id.widget_chrono_second, View.GONE)
+            val race = slide.race
+            val start = slide.startMs
+            if (race == null || start == null) {
+                views.setImageViewResource(R.id.widget_bg, ClassImage.widgetBgFallback())
+                views.setTextViewText(R.id.widget_series, "No upcoming races")
+                views.setTextViewText(R.id.widget_track, "")
+                views.setTextViewText(R.id.widget_startinfo, "")
+                views.setTextViewText(R.id.widget_state_label, "")
+                views.setChronometer(R.id.widget_chrono_main, rt, null, false)
+                views.setTextViewText(R.id.widget_chrono_main, "--:--")
+                return views
             }
+
+            views.setImageViewResource(R.id.widget_bg, ClassImage.forWidgetBg(race))
+            views.setTextViewText(R.id.widget_series, race.series)
+            views.setTextViewText(R.id.widget_track, race.track)
+            views.setTextViewText(
+                R.id.widget_startinfo, "Starts ${TimeFmt.dayTime(start)}"
+            )
+            views.setTextViewText(R.id.widget_state_label, "STARTS IN")
+            views.setChronometer(
+                R.id.widget_chrono_main, rt + (start - now), null, true
+            )
+            views.setChronometerCountDown(R.id.widget_chrono_main, true)
             return views
         }
 
-        private fun scheduleBoundaryAlarm(context: Context, boundaryMs: Long?) {
-            val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        private fun rotateIntent(context: Context): PendingIntent {
             val intent = Intent(context, ScheduleWidgetProvider::class.java)
-                .setAction(ACTION_BOUNDARY)
-            val pi = PendingIntent.getBroadcast(
-                context, 7, intent,
+                .setAction(ACTION_ROTATE)
+            return PendingIntent.getBroadcast(
+                context, 9, intent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            if (boundaryMs == null) {
-                am.cancel(pi)
-            } else {
-                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, boundaryMs, pi)
-            }
+        }
+
+        /**
+         * Arm the next rotation tick. ~9 s while the screen is
+         * interactive; 60 s while it is off (the loop is invisible then,
+         * so it idles slowly and self-corrects within a minute of the
+         * screen coming back). Inexact + allow-while-idle: no
+         * exact-alarm permission needed, and Doze may defer a tick —
+         * the next one re-renders from fresh local data anyway.
+         */
+        private fun scheduleRotate(context: Context) {
+            val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            val pm = context.getSystemService(Context.POWER_SERVICE) as PowerManager
+            val delay = if (pm.isInteractive) ROTATE_MS else ROTATE_SLOW_MS
+            am.setAndAllowWhileIdle(
+                AlarmManager.RTC_WAKEUP,
+                System.currentTimeMillis() + delay,
+                rotateIntent(context)
+            )
         }
     }
 }

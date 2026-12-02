@@ -48,8 +48,10 @@ the API snapshot. Canonical local copies live in the project tree
 (photos also in `assets-img/`).
 
 - **Class photos** — `android/app/src/main/res/drawable-nodpi/`:
-  28 full card images `img_*.jpg` (1280px, one per car in the pool)
-  and their 28 widget thumbnails `wimg_*.jpg` (~336px). v1.1 expanded
+  28 full card images `img_*.jpg` (1280px, one per car in the pool),
+  their 28 widget thumbnails `wimg_*.jpg` (~336px), and — since
+  v1.2 — 28 widget background images `wbg_*.jpg` (800px, for the
+  widget's full-bleed photo background). v1.1 expanded
   the pool from 6 photos to 28 for title-first marque matching;
   credits for every photo are in `assets-img/credits.json` and
   `android/app/src/main/assets/IMAGE_CREDITS.txt`.
@@ -72,3 +74,16 @@ the API snapshot. Canonical local copies live in the project tree
 - v1.1 (versionCode 2) was built locally and delivered as
   `LMU-Scheduler-v1.1.apk`; publish it the same way with tag `v1.1`
   for the in-app updater to pick it up.
+- v1.2 (versionCode 3) was built locally and delivered as
+  `LMU-Scheduler-v1.2.apk`. Changes: the home-screen widget was
+  redesigned — the race photo is now the full-bleed background under a
+  gradient scrim, the widget loops Bronze → Silver → Gold (next race
+  per tier, ~9 s per slide while the screen is on, 60 s while off,
+  driven by a self-rescheduling alarm in the widget provider), and it
+  only ever counts DOWN to the next future start in each tier (no
+  live/stopwatch state on the widget; the in-app cards keep theirs).
+  The app gained a manual UPDATE button next to REFRESH (immediate
+  check that always answers: prompt / "You're on the latest version" /
+  "Couldn't check for updates"), and the header EDIT target is now a
+  proper 48dp button — only the profile name still deep-links to
+  RaceControl in the browser. Publish with tag `v1.2`.

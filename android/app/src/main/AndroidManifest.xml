@@ -44,7 +44,7 @@
             android:label="@string/app_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="dev.jett.lmuschedule.action.RACE_BOUNDARY" />
+                <action android:name="dev.jett.lmuschedule.action.WIDGET_ROTATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"

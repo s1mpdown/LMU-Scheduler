@@ -18,8 +18,10 @@ import dev.jett.lmuschedule.model.Race
  *    card's photo as [avoid] to guarantee neighbours differ).
  *
  * All photos are Wikimedia Commons, credited in assets/IMAGE_CREDITS.txt.
- * Every pool photo also has a small pre-scaled thumbnail (wimg_*) used by
- * the home-screen widget so the widget payload stays tiny.
+ * Every pool photo also has two pre-scaled widget variants: a small
+ * thumbnail (wimg_*) and an 800px background (wbg_*) for the v1.2
+ * widget's full-bleed photo. The widget always references them by
+ * resource id, so no bitmap ever crosses the RemoteViews transaction.
  */
 object ClassImage {
 
@@ -32,50 +34,51 @@ object ClassImage {
     private data class Photo(
         val full: Int,
         val thumb: Int,
+        val bg: Int,
         val marque: String?,
         val carClass: String
     )
 
-    private fun p(full: Int, thumb: Int, marque: String?, cls: String) =
-        Photo(full, thumb, marque, cls)
+    private fun p(full: Int, thumb: Int, bg: Int, marque: String?, cls: String) =
+        Photo(full, thumb, bg, marque, cls)
 
     private val POOL: List<Photo> = listOf(
         // ---- Hypercar ----
-        p(R.drawable.img_hyp_toyota, R.drawable.wimg_hyp_toyota, "toyota", HYPERCAR),
-        p(R.drawable.img_hyp_ferrari, R.drawable.wimg_hyp_ferrari, "ferrari", HYPERCAR),
-        p(R.drawable.img_hyp_peugeot, R.drawable.wimg_hyp_peugeot, "peugeot", HYPERCAR),
-        p(R.drawable.img_hyp_cadillac, R.drawable.wimg_hyp_cadillac, "cadillac", HYPERCAR),
-        p(R.drawable.img_hyp_alpine, R.drawable.wimg_hyp_alpine, "alpine", HYPERCAR),
-        p(R.drawable.img_hyp_bmw, R.drawable.wimg_hyp_bmw, "bmw", HYPERCAR),
-        p(R.drawable.img_hypercar, R.drawable.wimg_hypercar, "porsche", HYPERCAR), // 963
+        p(R.drawable.img_hyp_toyota, R.drawable.wimg_hyp_toyota, R.drawable.wbg_hyp_toyota, "toyota", HYPERCAR),
+        p(R.drawable.img_hyp_ferrari, R.drawable.wimg_hyp_ferrari, R.drawable.wbg_hyp_ferrari, "ferrari", HYPERCAR),
+        p(R.drawable.img_hyp_peugeot, R.drawable.wimg_hyp_peugeot, R.drawable.wbg_hyp_peugeot, "peugeot", HYPERCAR),
+        p(R.drawable.img_hyp_cadillac, R.drawable.wimg_hyp_cadillac, R.drawable.wbg_hyp_cadillac, "cadillac", HYPERCAR),
+        p(R.drawable.img_hyp_alpine, R.drawable.wimg_hyp_alpine, R.drawable.wbg_hyp_alpine, "alpine", HYPERCAR),
+        p(R.drawable.img_hyp_bmw, R.drawable.wimg_hyp_bmw, R.drawable.wbg_hyp_bmw, "bmw", HYPERCAR),
+        p(R.drawable.img_hypercar, R.drawable.wimg_hypercar, R.drawable.wbg_hypercar, "porsche", HYPERCAR), // 963
         // ---- LMGT3 ----
-        p(R.drawable.img_lmgt3, R.drawable.wimg_lmgt3, "mercedes", LMGT3), // AMG GT3
-        p(R.drawable.img_gt3_porsche, R.drawable.wimg_gt3_porsche, "porsche", LMGT3),
-        p(R.drawable.img_gt3_ferrari, R.drawable.wimg_gt3_ferrari, "ferrari", LMGT3),
-        p(R.drawable.img_gt3_lexus, R.drawable.wimg_gt3_lexus, "lexus", LMGT3),
-        p(R.drawable.img_gt3_mclaren, R.drawable.wimg_gt3_mclaren, "mclaren", LMGT3),
-        p(R.drawable.img_gt3_bmw, R.drawable.wimg_gt3_bmw, "bmw", LMGT3),
-        p(R.drawable.img_gt3_lambo, R.drawable.wimg_gt3_lambo, "lamborghini", LMGT3),
-        p(R.drawable.img_gt3_aston, R.drawable.wimg_gt3_aston, "aston", LMGT3),
-        p(R.drawable.img_gt3_ford, R.drawable.wimg_gt3_ford, "ford", LMGT3),
-        p(R.drawable.img_gt3_corvette, R.drawable.wimg_gt3_corvette, "corvette", LMGT3),
+        p(R.drawable.img_lmgt3, R.drawable.wimg_lmgt3, R.drawable.wbg_lmgt3, "mercedes", LMGT3), // AMG GT3
+        p(R.drawable.img_gt3_porsche, R.drawable.wimg_gt3_porsche, R.drawable.wbg_gt3_porsche, "porsche", LMGT3),
+        p(R.drawable.img_gt3_ferrari, R.drawable.wimg_gt3_ferrari, R.drawable.wbg_gt3_ferrari, "ferrari", LMGT3),
+        p(R.drawable.img_gt3_lexus, R.drawable.wimg_gt3_lexus, R.drawable.wbg_gt3_lexus, "lexus", LMGT3),
+        p(R.drawable.img_gt3_mclaren, R.drawable.wimg_gt3_mclaren, R.drawable.wbg_gt3_mclaren, "mclaren", LMGT3),
+        p(R.drawable.img_gt3_bmw, R.drawable.wimg_gt3_bmw, R.drawable.wbg_gt3_bmw, "bmw", LMGT3),
+        p(R.drawable.img_gt3_lambo, R.drawable.wimg_gt3_lambo, R.drawable.wbg_gt3_lambo, "lamborghini", LMGT3),
+        p(R.drawable.img_gt3_aston, R.drawable.wimg_gt3_aston, R.drawable.wbg_gt3_aston, "aston", LMGT3),
+        p(R.drawable.img_gt3_ford, R.drawable.wimg_gt3_ford, R.drawable.wbg_gt3_ford, "ford", LMGT3),
+        p(R.drawable.img_gt3_corvette, R.drawable.wimg_gt3_corvette, R.drawable.wbg_gt3_corvette, "corvette", LMGT3),
         // ---- LMP2 (Oreca 07 is the only chassis) ----
-        p(R.drawable.img_lmp2, R.drawable.wimg_lmp2, null, LMP2),
-        p(R.drawable.img_lmp2_idec, R.drawable.wimg_lmp2_idec, null, LMP2),
-        p(R.drawable.img_lmp2_united, R.drawable.wimg_lmp2_united, null, LMP2),
+        p(R.drawable.img_lmp2, R.drawable.wimg_lmp2, R.drawable.wbg_lmp2, null, LMP2),
+        p(R.drawable.img_lmp2_idec, R.drawable.wimg_lmp2_idec, R.drawable.wbg_lmp2_idec, null, LMP2),
+        p(R.drawable.img_lmp2_united, R.drawable.wimg_lmp2_united, R.drawable.wbg_lmp2_united, null, LMP2),
         // ---- LMP3 ----
-        p(R.drawable.img_lmp3, R.drawable.wimg_lmp3, "duqueine", LMP3),
-        p(R.drawable.img_lmp3_ligier, R.drawable.wimg_lmp3_ligier, "ligier", LMP3),
-        p(R.drawable.img_lmp3_ligier325, R.drawable.wimg_lmp3_ligier325, "ligier", LMP3),
-        p(R.drawable.img_lmp3_ginetta, R.drawable.wimg_lmp3_ginetta, "ginetta", LMP3),
+        p(R.drawable.img_lmp3, R.drawable.wimg_lmp3, R.drawable.wbg_lmp3, "duqueine", LMP3),
+        p(R.drawable.img_lmp3_ligier, R.drawable.wimg_lmp3_ligier, R.drawable.wbg_lmp3_ligier, "ligier", LMP3),
+        p(R.drawable.img_lmp3_ligier325, R.drawable.wimg_lmp3_ligier325, R.drawable.wbg_lmp3_ligier325, "ligier", LMP3),
+        p(R.drawable.img_lmp3_ginetta, R.drawable.wimg_lmp3_ginetta, R.drawable.wbg_lmp3_ginetta, "ginetta", LMP3),
         // ---- GTE ----
-        p(R.drawable.img_gte, R.drawable.wimg_gte, "porsche", GTE),
-        p(R.drawable.img_gte_ferrari, R.drawable.wimg_gte_ferrari, "ferrari", GTE),
-        p(R.drawable.img_gte_aston, R.drawable.wimg_gte_aston, "aston", GTE)
+        p(R.drawable.img_gte, R.drawable.wimg_gte, R.drawable.wbg_gte, "porsche", GTE),
+        p(R.drawable.img_gte_ferrari, R.drawable.wimg_gte_ferrari, R.drawable.wbg_gte_ferrari, "ferrari", GTE),
+        p(R.drawable.img_gte_aston, R.drawable.wimg_gte_aston, R.drawable.wbg_gte_aston, "aston", GTE)
     )
 
     /** Last-resort fallback: a multiclass grid shot (Toyota GR010 at Spa). */
-    private val GRID = p(R.drawable.img_grid, R.drawable.wimg_grid, "toyota", "GRID")
+    private val GRID = p(R.drawable.img_grid, R.drawable.wimg_grid, R.drawable.wbg_grid, "toyota", "GRID")
 
     /** Marque keywords found in titles → canonical marque id. */
     private val MARQUES: List<Pair<String, List<String>>> = listOf(
@@ -158,6 +161,14 @@ object ClassImage {
 
     /** Widget thumbnail for the no-data state. */
     fun widgetFallback(): Int = GRID.thumb
+
+    /** 800px background version of the same pick, for the v1.2 widget's
+     *  full-bleed photo background (loaded by resource id in the
+     *  launcher — never parceled as a bitmap). */
+    fun forWidgetBg(race: Race): Int = pick(race.series, race.tier, 0).bg
+
+    /** Background for a slide with no race to show. */
+    fun widgetBgFallback(): Int = GRID.bg
 
     /** Keyword lookup for free text (a result's class + car + event). */
     fun forClassText(text: String): Int = pick(text, "", 0).full

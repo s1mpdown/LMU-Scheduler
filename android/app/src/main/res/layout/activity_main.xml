@@ -48,6 +48,9 @@
             android:id="@+id/profile_name"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:paddingTop="6dp"
+            android:paddingRight="6dp"
+            android:paddingBottom="6dp"
             android:text="412I"
             android:textColor="@color/text_primary"
             android:textSize="17sp"
@@ -88,13 +91,24 @@
             android:layout_height="1dp"
             android:layout_weight="1" />
 
+        <!-- A real button since v1.2: 48dp touch target with the same
+             chip styling as UPDATE/REFRESH. As a bare 11sp text it was
+             nearly impossible to hit without landing on the (then
+             linked) tile around it. -->
         <TextView
             android:id="@+id/badge_edit"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:background="@drawable/bg_chip"
+            android:gravity="center"
             android:letterSpacing="0.1"
+            android:minHeight="48dp"
+            android:paddingLeft="16dp"
+            android:paddingTop="10dp"
+            android:paddingRight="16dp"
+            android:paddingBottom="10dp"
             android:text="EDIT"
-            android:textColor="@color/text_muted"
+            android:textColor="@color/text_primary"
             android:textSize="11sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -126,9 +140,24 @@
             android:textSize="11sp" />
 
         <TextView
+            android:id="@+id/update_button"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_chip"
+            android:paddingLeft="12dp"
+            android:paddingTop="6dp"
+            android:paddingRight="12dp"
+            android:paddingBottom="6dp"
+            android:text="UPDATE"
+            android:textColor="@color/text_primary"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <TextView
             android:id="@+id/refresh_button"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginLeft="8dp"
             android:background="@drawable/bg_chip"
             android:paddingLeft="12dp"
             android:paddingTop="6dp"

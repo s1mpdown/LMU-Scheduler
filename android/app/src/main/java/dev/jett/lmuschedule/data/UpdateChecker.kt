@@ -19,8 +19,9 @@ import kotlin.concurrent.thread
  *
  * - Anonymous, unauthenticated: GET /repos/s1mpdown/LMU-Scheduler/
  *   releases/latest — works only because the repo is public.
- * - Throttled to at most one check per ~6 h, riding the schedule
- *   refresh cadence. No other GitHub contact.
+ * - The automatic check is throttled to at most once per ~6 h, riding
+ *   the schedule refresh cadence. The UPDATE button (v1.2) checks
+ *   immediately via [checkNow]. No other GitHub contact.
  * - Asset selection is BY EXTENSION: the release may also carry the
  *   Windows widget .exe later — the updater takes the .apk asset
  *   (preferring the LMU-Scheduler-*.apk name) and ignores the rest.
@@ -37,6 +38,13 @@ object UpdateChecker {
     private const val USER_AGENT = "LMU-Scheduler-App (in-app update check)"
 
     data class Update(val version: String, val apkUrl: String, val assetName: String)
+
+    /** Outcome of a manual (button) check — the button must always answer. */
+    sealed class CheckResult {
+        data class Available(val update: Update) : CheckResult()
+        object Current : CheckResult()
+        object Failed : CheckResult()
+    }
 
     fun installedVersion(context: Context): String = try {
         @Suppress("DEPRECATION")
@@ -60,7 +68,38 @@ object UpdateChecker {
         }
     }
 
-    private fun fetchLatest(context: Context): Update? {
+    /**
+     * Manual check for the UPDATE button (v1.2): runs IMMEDIATELY,
+     * bypassing the throttle (and refreshing the throttle timestamp, so
+     * the automatic check doesn't pile on right after). The result
+     * always answers — newer version, already current, or the check
+     * itself failed — because a silent no-op reads as a broken button.
+     * Callback fires on a background thread.
+     */
+    fun checkNow(context: Context, onResult: (CheckResult) -> Unit) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        prefs.edit().putLong(KEY_LAST_CHECK, System.currentTimeMillis()).apply()
+        thread(name = "update-check-manual") {
+            val outcome = fetchLatestDetailed(context)
+            val result = when {
+                outcome == null -> CheckResult.Failed
+                outcome.update == null -> CheckResult.Current
+                isNewer(outcome.update.version, installedVersion(context)) ->
+                    CheckResult.Available(outcome.update)
+                else -> CheckResult.Current
+            }
+            onResult(result)
+        }
+    }
+
+    private fun fetchLatest(context: Context): Update? =
+        fetchLatestDetailed(context)?.update
+
+    /** Wrapper so "request failed" (null) is distinguishable from
+     *  "request fine, but no APK asset in the release" (update = null). */
+    private class FetchOutcome(val update: Update?)
+
+    private fun fetchLatestDetailed(context: Context): FetchOutcome? {
         return try {
             val conn = URL(LATEST_URL).openConnection() as HttpURLConnection
             conn.setRequestProperty("User-Agent", USER_AGENT)
@@ -78,10 +117,10 @@ object UpdateChecker {
                 val name = a.getString("name")
                 if (!name.endsWith(".apk", ignoreCase = true)) continue
                 val u = Update(version, a.getString("browser_download_url"), name)
-                if (name.startsWith("LMU-Scheduler")) return u
+                if (name.startsWith("LMU-Scheduler")) return FetchOutcome(u)
                 if (fallback == null) fallback = u
             }
-            fallback
+            FetchOutcome(fallback)
         } catch (e: Exception) {
             null
         }

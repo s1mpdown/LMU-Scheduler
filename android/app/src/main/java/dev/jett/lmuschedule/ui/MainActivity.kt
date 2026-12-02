@@ -44,11 +44,15 @@ class MainActivity : FragmentActivity() {
         badgeDr = findViewById(R.id.badge_dr)
         badgeSr = findViewById(R.id.badge_sr)
 
-        // Profile tile: opens the official RaceControl site in the browser
-        // (the user views his own profile, logged in as himself — the app
-        // itself never requests profile data). Badges/EDIT open the local
-        // self-set ratings dialog instead.
-        findViewById<LinearLayout>(R.id.profile_tile).setOnClickListener {
+        // Header territories (v1.2 fix): ONLY the name opens the official
+        // RaceControl site in the browser (the user views his own
+        // profile, logged in as himself — the app itself never requests
+        // profile data). The whole tile used to be the link, so taps
+        // aiming at the small EDIT text landed on the tile and bounced
+        // him to the browser. Now the name is the link, the badges and
+        // the EDIT button open the local self-set ratings dialog, and
+        // EDIT is a real 48dp button — no overlapping targets.
+        profileName.setOnClickListener {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(RACECONTROL_URL)))
         }
         val editListener = { _: android.view.View -> showBadgeDialog() }
@@ -68,6 +72,34 @@ class MainActivity : FragmentActivity() {
             requestRefresh()
         }
 
+        // UPDATE button (v1.2, JETT-Garage style): manual check that
+        // bypasses the ~6h auto-check throttle and ALWAYS answers —
+        // update prompt, "you're on the latest", or "couldn't check".
+        findViewById<TextView>(R.id.update_button).setOnClickListener {
+            Toast.makeText(this, "Checking for updates…", Toast.LENGTH_SHORT).show()
+            UpdateChecker.checkNow(this) { result ->
+                runOnUiThread {
+                    if (isFinishing) return@runOnUiThread
+                    when (result) {
+                        is UpdateChecker.CheckResult.Available ->
+                            showUpdateDialog(result.update)
+                        UpdateChecker.CheckResult.Current -> Toast.makeText(
+                            this,
+                            "You're on the latest version " +
+                                "(v${UpdateChecker.installedVersion(this)})",
+                            Toast.LENGTH_LONG
+                        ).show()
+                        UpdateChecker.CheckResult.Failed -> Toast.makeText(
+                            this,
+                            "Couldn't check for updates — " +
+                                "check your connection and try again.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+            }
+        }
+
         // Gentle background cadence + a catch-up pull if the data is old.
         RefreshWorker.schedulePeriodic(this)
         observeRefreshResults()
@@ -78,21 +110,26 @@ class MainActivity : FragmentActivity() {
         UpdateChecker.checkIfDue(this) { update ->
             runOnUiThread {
                 if (isFinishing) return@runOnUiThread
-                AlertDialog.Builder(this)
-                    .setTitle("Update available")
-                    .setMessage(
-                        "LMU Scheduler v${update.version} is ready " +
-                            "(you have v${UpdateChecker.installedVersion(this)})."
-                    )
-                    .setPositiveButton("Download & install") { _, _ ->
-                        UpdateChecker.downloadAndInstall(this, update) { msg ->
-                            Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
-                        }
-                    }
-                    .setNegativeButton("Later", null)
-                    .show()
+                showUpdateDialog(update)
             }
         }
+    }
+
+    /** Shared by the automatic launch check and the UPDATE button. */
+    private fun showUpdateDialog(update: UpdateChecker.Update) {
+        AlertDialog.Builder(this)
+            .setTitle("Update available")
+            .setMessage(
+                "LMU Scheduler v${update.version} is ready " +
+                    "(you have v${UpdateChecker.installedVersion(this)})."
+            )
+            .setPositiveButton("Download & install") { _, _ ->
+                UpdateChecker.downloadAndInstall(this, update) { msg ->
+                    Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+                }
+            }
+            .setNegativeButton("Later", null)
+            .show()
     }
 
     // ---- self-set rating badges -------------------------------------------
