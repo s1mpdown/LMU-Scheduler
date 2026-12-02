@@ -30,16 +30,37 @@ It is the Android debug keystore from the original build machine
 
 ## One-time repo setup (owner, via the GitHub web UI)
 
-1. **Class photos**: upload the six `img_*.jpg` files into
-   `android/app/src/main/res/drawable-nodpi/` (the API snapshot that
-   seeded this repo cannot carry binaries; without them the build
-   fails on missing drawables).
+1. **Binary assets** (below): upload them into their paths in this
+   repo (the API snapshot that seeds/updates this repo cannot carry
+   binaries; without them the build fails on missing drawables).
 2. **Signing secret**: Settings → Secrets and variables → Actions →
-   New repository secret, name `KEYSTORE_BASE64`, value = base64 of the
-   v1.0 keystore file (the project owner holds it).
+   New repository secret, name `KEYSTORE_BASE64`, value = base64 of
+   the v1.0 keystore file (the project owner holds it).
 3. **Workflow**: create `.github/workflows/release.yml` with the
    contents of `docs/release-workflow.yml` in this repo (workflow
    files can only be added with workflow permission).
+
+## Binary assets (upload via the GitHub web UI)
+
+Text source in this repo is complete; the following binaries exist in
+the local project and in the shipped APKs but cannot travel through
+the API snapshot. Canonical local copies live in the project tree
+(photos also in `assets-img/`).
+
+- **Class photos** — `android/app/src/main/res/drawable-nodpi/`:
+  28 full card images `img_*.jpg` (1280px, one per car in the pool)
+  and their 28 widget thumbnails `wimg_*.jpg` (~336px). v1.1 expanded
+  the pool from 6 photos to 28 for title-first marque matching;
+  credits for every photo are in `assets-img/credits.json` and
+  `android/app/src/main/assets/IMAGE_CREDITS.txt`.
+- **Launcher icon** (v1.1, Ari's channel "A-suit" logo):
+  `android/app/src/main/res/drawable-nodpi/ic_launcher_fg.png` and
+  `android/app/src/main/res/mipmap-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/ic_launcher.png`
+  + `ic_launcher_round.png`. NOTE: locally, the old flag-vector
+  `drawable/ic_launcher_fg.xml` was DELETED and replaced by the PNG.
+  In this repo the XML is still present — upload the PNG first, then
+  delete the XML, or the repo build keeps the old flag icon (harmless
+  divergence, but not the shipped icon).
 
 ## Cutting a release
 
@@ -48,3 +69,6 @@ It is the Android debug keystore from the original build machine
   The workflow builds, signs, and publishes.
 - For v1.0 itself: create the release in the web UI with tag `v1.0`
   and upload the provided `LMU-Scheduler-v1.0.apk`.
+- v1.1 (versionCode 2) was built locally and delivered as
+  `LMU-Scheduler-v1.1.apk`; publish it the same way with tag `v1.1`
+  for the in-app updater to pick it up.

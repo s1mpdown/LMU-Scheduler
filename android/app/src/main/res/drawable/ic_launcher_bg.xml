@@ -1,9 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher icon background: the near-black of Ari's channel icon artwork. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <gradient
-        android:angle="45"
-        android:startColor="#FF3B30"
-        android:centerColor="#FFCC00"
-        android:endColor="#BF5AF2"
-        android:type="linear" />
+    <solid android:color="#0A0A10" />
 </shape>

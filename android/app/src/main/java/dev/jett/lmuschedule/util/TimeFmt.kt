@@ -37,4 +37,36 @@ object TimeFmt {
         val mins = totalMin % 60
         return if (hours > 0) "$hours h %02d min".format(mins) else "$mins min"
     }
+
+    /**
+     * Seconds-precision countdown — Ari's rule (v1.1): "in 3m 20s",
+     * never a rounded "in 3 min". Formats: "in 42s" / "in 3m 20s" /
+     * "in 1h 04m 09s" / "in 2d 3h 04m" (seconds dropped past a day).
+     */
+    fun untilPrecise(targetMs: Long, nowMs: Long): String {
+        val totalSec = (targetMs - nowMs).coerceAtLeast(0) / 1000
+        val d = totalSec / 86_400
+        val h = (totalSec % 86_400) / 3600
+        val m = (totalSec % 3600) / 60
+        val s = totalSec % 60
+        return when {
+            d > 0 -> "in %dd %dh %02dm".format(d, h, m)
+            h > 0 -> "in %dh %02dm %02ds".format(h, m, s)
+            m > 0 -> "in %dm %02ds".format(m, s)
+            else -> "in ${s}s"
+        }
+    }
+
+    /** Bare seconds-precision span: "42s" / "3m 20s" / "1h 04m 09s". */
+    fun spanPrecise(spanMs: Long): String {
+        val totalSec = spanMs.coerceAtLeast(0) / 1000
+        val h = totalSec / 3600
+        val m = (totalSec % 3600) / 60
+        val s = totalSec % 60
+        return when {
+            h > 0 -> "%dh %02dm %02ds".format(h, m, s)
+            m > 0 -> "%dm %02ds".format(m, s)
+            else -> "${s}s"
+        }
+    }
 }

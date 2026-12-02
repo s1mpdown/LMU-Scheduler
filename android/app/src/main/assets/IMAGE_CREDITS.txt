@@ -1,37 +1,173 @@
-Bundled class photos - Wikimedia Commons
-============================================
+Bundled car photos — Wikimedia Commons
+==========================================
 
-LMP3 - Ligier JS P320
-  File:   File:Prototype Cup Germany, Ligier JS P320 (53985546485).jpg
-  Author: Der Alf
-  License: CC BY 2.0
-  Source: https://commons.wikimedia.org/wiki/File:Prototype_Cup_Germany,_Ligier_JS_P320_(53985546485).jpg
+Photos are matched title-first: if a series names a car, its own
+photo is used; otherwise the photo comes from the class pool.
 
-LMP2 - Oreca 07
-  File:   File:Dragonspeed Oreca 07 Maldonado Silverstone 2018.jpg
-  Author: John Chapman
+Toyota GR010 Hybrid — Hypercar
+  File:   File:2023 6 Hours of Spa-Francorchamps Toyota Gazoo Racing Toyota GR010 Hybrid No.8 (DSC03836).jpg
+  Author: MarcelX42
   License: CC BY-SA 4.0
-  Source: https://commons.wikimedia.org/wiki/File:Dragonspeed_Oreca_07_Maldonado_Silverstone_2018.jpg
+  Source: https://commons.wikimedia.org/wiki/File:2023_6_Hours_of_Spa-Francorchamps_Toyota_Gazoo_Racing_Toyota_GR010_Hybrid_No.8_(DSC03836).jpg
 
-Hypercar - Porsche 963
+Ferrari 499P — Hypercar
+  File:   File:51 Ferrari AF Corse Ferrari 499P Lone Star Le Mans.jpg
+  Author: Dylantk0ch
+  License: CC BY 4.0
+  Source: https://commons.wikimedia.org/wiki/File:51_Ferrari_AF_Corse_Ferrari_499P_Lone_Star_Le_Mans.jpg
+
+Peugeot 9X8 — Hypercar
+  File:   File:2023 6 Hours of Spa-Francorchamps Peugeot TotalEnergies Peugeot 9X8 No.93 (DSC05645).jpg
+  Author: MarcelX42
+  License: CC BY-SA 4.0
+  Source: https://commons.wikimedia.org/wiki/File:2023_6_Hours_of_Spa-Francorchamps_Peugeot_TotalEnergies_Peugeot_9X8_No.93_(DSC05645).jpg
+
+Cadillac V-Series.R — Hypercar
+  File:   File:2023 6 Hours of Spa-Francorchamps Cadillac Racing Cadillac V-Series.R No.3 (DSC07010).jpg
+  Author: MarcelX42
+  License: CC BY-SA 4.0
+  Source: https://commons.wikimedia.org/wiki/File:2023_6_Hours_of_Spa-Francorchamps_Cadillac_Racing_Cadillac_V-Series.R_No.3_(DSC07010).jpg
+
+Alpine A424 — Hypercar
+  File:   File:2024 6 Hours of Spa-Francorchamps Alpine Endurance Team Alpine A424 No.35 (DSC06252).jpg
+  Author: MarcelX42
+  License: CC BY-SA 4.0
+  Source: https://commons.wikimedia.org/wiki/File:2024_6_Hours_of_Spa-Francorchamps_Alpine_Endurance_Team_Alpine_A424_No.35_(DSC06252).jpg
+
+BMW M Hybrid V8 — Hypercar
+  File:   File:2024-Retro-S BMW M-Hybrid-V8.jpg
+  Author: Wikisympathisant
+  License: CC BY-SA 4.0
+  Source: https://commons.wikimedia.org/wiki/File:2024-Retro-S_BMW_M-Hybrid-V8.jpg
+
+Porsche 963 — Hypercar
   File:   File:12 Jota Lone Star Le Mans WEC.jpg
   Author: Dylantk0ch
   License: CC BY 4.0
   Source: https://commons.wikimedia.org/wiki/File:12_Jota_Lone_Star_Le_Mans_WEC.jpg
 
-LMGT3 - Mercedes-AMG GT3 Evo
+Mercedes-AMG GT3 Evo — LMGT3
   File:   File:Gilbert Korthoff Motorsports's Mercedes-AMG GT3 Evo at the 2021 Road Race Show Case.jpg
   Author: Arturo Hurtado
   License: CC BY 2.0
   Source: https://commons.wikimedia.org/wiki/File:Gilbert_Korthoff_Motorsports%27s_Mercedes-AMG_GT3_Evo_at_the_2021_Road_Race_Show_Case.jpg
 
-GTE - Porsche 911 RSR
+Porsche 911 GT3 R (992) — LMGT3
+  File:   File:AO Racing Porsche 992 GT3 R No. 77.jpg
+  Author: TaurusEmerald
+  License: CC BY-SA 4.0
+  Source: https://commons.wikimedia.org/wiki/File:AO_Racing_Porsche_992_GT3_R_No._77.jpg
+
+Ferrari 296 GT3 — LMGT3
+  File:   File:2023 Ferrari 296 GT3 Daytona (cropped).jpg
+  Author: Original:  350z33
+Derivative work:  350z33
+  License: CC BY-SA 4.0
+  Source: https://commons.wikimedia.org/wiki/File:2023_Ferrari_296_GT3_Daytona_(cropped).jpg
+
+Lexus RC F GT3 — LMGT3
+  File:   File:Lexus RC-F GT3 (43274160264).jpg
+  Author: Neil
+  License: CC BY 2.0
+  Source: https://commons.wikimedia.org/wiki/File:Lexus_RC-F_GT3_(43274160264).jpg
+
+McLaren 720S GT3 — LMGT3
+  File:   File:Crucial McLaren WGI22 (1).jpg
+  Author: SmackJam
+  License: CC BY-SA 4.0
+  Source: https://commons.wikimedia.org/wiki/File:Crucial_McLaren_WGI22_(1).jpg
+
+BMW M4 GT3 — LMGT3
+  File:   File:2022 BMW M4 GT3.jpg
+  Author: MrWalkr
+  License: CC BY-SA 4.0
+  Source: https://commons.wikimedia.org/wiki/File:2022_BMW_M4_GT3.jpg
+
+Lamborghini Huracán GT3 Evo — LMGT3
+  File:   File:Miguel Ramos, Barwell Motorsport Lamborghini Huracan GT3 Evo, 2019.jpg
+  Author: Interceptor73
+  License: CC BY 2.0
+  Source: https://commons.wikimedia.org/wiki/File:Miguel_Ramos,_Barwell_Motorsport_Lamborghini_Huracan_GT3_Evo,_2019.jpg
+
+Aston Martin Vantage GT3 Evo — LMGT3
+  File:   File:Aston Martin Vantage AMR GT3 EVO.jpg
+  Author: HuBu854
+  License: CC BY-SA 4.0
+  Source: https://commons.wikimedia.org/wiki/File:Aston_Martin_Vantage_AMR_GT3_EVO.jpg
+
+Ford Mustang GT3 — LMGT3
+  File:   File:Ford Mustang GT3 88 Lone Star Le Mans WEC Proton Competition.jpg
+  Author: Dylantk0ch
+  License: CC BY 4.0
+  Source: https://commons.wikimedia.org/wiki/File:Ford_Mustang_GT3_88_Lone_Star_Le_Mans_WEC_Proton_Competition.jpg
+
+Chevrolet Corvette Z06 GT3.R — LMGT3
+  File:   File:2024 6 Hours of Spa-Francorchamps TF Sport Chevrolet Corvette Z06 GT3.R No.81 (DSC02653).jpg
+  Author: MarcelX42
+  License: CC BY-SA 4.0
+  Source: https://commons.wikimedia.org/wiki/File:2024_6_Hours_of_Spa-Francorchamps_TF_Sport_Chevrolet_Corvette_Z06_GT3.R_No.81_(DSC02653).jpg
+
+Oreca 07 — LMP2
+  File:   File:Dragonspeed Oreca 07 Maldonado Silverstone 2018.jpg
+  Author: John Chapman
+  License: CC BY-SA 4.0
+  Source: https://commons.wikimedia.org/wiki/File:Dragonspeed_Oreca_07_Maldonado_Silverstone_2018.jpg
+
+Oreca 07 (IDEC Sport) — LMP2
+  File:   File:Idec Sport Oreca 07 - 2019 European Le Mans Series - 4 hours of Silverstone.jpg
+  Author: David Merrett
+  License: CC BY 2.0
+  Source: https://commons.wikimedia.org/wiki/File:Idec_Sport_Oreca_07_-_2019_European_Le_Mans_Series_-_4_hours_of_Silverstone.jpg
+
+Oreca 07 (United Autosports) — LMP2
+  File:   File:Oreca 07 - Philip Hanson, Filipe Albuquerque & William Owen in the Esses at the 2022 Le Mans (53554073990).jpg
+  Author: Martin Lee from London, UK
+  License: CC BY-SA 2.0
+  Source: https://commons.wikimedia.org/wiki/File:Oreca_07_-_Philip_Hanson,_Filipe_Albuquerque_%26_William_Owen_in_the_Esses_at_the_2022_Le_Mans_(53554073990).jpg
+
+Duqueine D08 — LMP3
+  File:   File:Duqueine D08 LMP3 DKR Engineering (54745935184).jpg
+  Author: crash71100
+  License: CC0
+  Source: https://commons.wikimedia.org/wiki/File:Duqueine_D08_LMP3_DKR_Engineering_(54745935184).jpg
+
+Ligier JS P320 — LMP3
+  File:   File:Prototype Cup Germany, Ligier JS P320 (53985546485).jpg
+  Author: Der Alf
+  License: CC BY 2.0
+  Source: https://commons.wikimedia.org/wiki/File:Prototype_Cup_Germany,_Ligier_JS_P320_(53985546485).jpg
+
+Ligier JS P325 — LMP3
+  File:   File:Ligier JS P325 at the 2025 24 Hours of Le Mans.jpg
+  Author: Mickael Le rouzic
+  License: CC BY 4.0
+  Source: https://commons.wikimedia.org/wiki/File:Ligier_JS_P325_at_the_2025_24_Hours_of_Le_Mans.jpg
+
+Ginetta G61-LT-P3 — LMP3
+  File:   File:Prototype Cup Germany, Ginetta G61-LT-P3 (53985113026).jpg
+  Author: Der Alf
+  License: CC BY 2.0
+  Source: https://commons.wikimedia.org/wiki/File:Prototype_Cup_Germany,_Ginetta_G61-LT-P3_(53985113026).jpg
+
+Porsche 911 RSR — GTE
   File:   File:Porsche 991 RSR GTE (24460179561).jpg
   Author: David Merrett from Daventry, England
   License: CC BY 2.0
   Source: https://commons.wikimedia.org/wiki/File:Porsche_991_RSR_GTE_(24460179561).jpg
 
-Fallback / multiclass - Toyota GR010 Hybrid
+Ferrari 488 GTE — GTE
+  File:   File:AF Corse Ferrari 488 GTE Pier Guidi Silverstone 2018.jpg
+  Author: John Chapman
+  License: CC BY-SA 4.0
+  Source: https://commons.wikimedia.org/wiki/File:AF_Corse_Ferrari_488_GTE_Pier_Guidi_Silverstone_2018.jpg
+
+Aston Martin Vantage GTE — GTE
+  File:   File:TF Sport Aston Martin Vantage GTE Adam Silverstone 2018.jpg
+  Author: John Chapman
+  License: CC BY-SA 4.0
+  Source: https://commons.wikimedia.org/wiki/File:TF_Sport_Aston_Martin_Vantage_GTE_Adam_Silverstone_2018.jpg
+
+Toyota GR010 Hybrid — multiclass fallback
   File:   File:2023 6 Hours of Spa-Francorchamps Toyota Gazoo Racing Toyota GR010 Hybrid No.7 (DSC03150).jpg
   Author: MarcelX42
   License: CC BY-SA 4.0

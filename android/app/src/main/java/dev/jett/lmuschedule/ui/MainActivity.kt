@@ -28,6 +28,7 @@ class MainActivity : FragmentActivity() {
 
     private lateinit var pager: ViewPager2
     private lateinit var updatedLabel: TextView
+    private lateinit var profileName: TextView
     private lateinit var badgeDr: TextView
     private lateinit var badgeSr: TextView
     private val tabViews = ArrayList<TextView>()
@@ -39,6 +40,7 @@ class MainActivity : FragmentActivity() {
 
         pager = findViewById(R.id.pager)
         updatedLabel = findViewById(R.id.updated_label)
+        profileName = findViewById(R.id.profile_name)
         badgeDr = findViewById(R.id.badge_dr)
         badgeSr = findViewById(R.id.badge_sr)
 
@@ -96,6 +98,7 @@ class MainActivity : FragmentActivity() {
     // ---- self-set rating badges -------------------------------------------
 
     private fun renderBadges() {
+        profileName.text = ProfileStore.loadName(this)
         val r = ProfileStore.load(this)
         badgeDr.text = r.drDisplay()
         badgeSr.text = r.srDisplay()
@@ -111,15 +114,37 @@ class MainActivity : FragmentActivity() {
         val container = LayoutInflater.from(this)
             .inflate(R.layout.dialog_badges, null) as LinearLayout
 
+        // Display name — same dialog, same Save (Ari's rule: EDIT edits
+        // the name too, not just the badges).
+        container.addView(TextView(this).apply {
+            text = "DISPLAY NAME"
+            textSize = 11f
+            setTextColor(ContextCompat.getColor(context, R.color.text_muted))
+            setPadding(0, 14, 0, 0)
+        })
+        val nameField = android.widget.EditText(this).apply {
+            setText(ProfileStore.loadName(this@MainActivity))
+            setSelection(text.length)
+            isSingleLine = true
+            textSize = 16f
+            setTextColor(ContextCompat.getColor(context, R.color.text_primary))
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        }
+        container.addView(nameField)
+
         container.addView(pickerRow("DR · tier", ProfileStore.TIERS, drTier) { drTier = it })
         container.addView(pickerRow("DR · level", ProfileStore.NUMS, drNum) { drNum = it })
         container.addView(pickerRow("SR · tier", ProfileStore.TIERS, srTier) { srTier = it })
         container.addView(pickerRow("SR · level", ProfileStore.NUMS, srNum) { srNum = it })
 
         AlertDialog.Builder(this)
-            .setTitle("Your ratings (self-set)")
+            .setTitle("Your profile (self-set)")
             .setView(container)
             .setPositiveButton("Save") { _, _ ->
+                ProfileStore.saveName(this, nameField.text.toString())
                 ProfileStore.save(
                     this,
                     ProfileStore.Ratings(drTier, drNum, srTier, srNum)

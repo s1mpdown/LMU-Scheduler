@@ -27,10 +27,27 @@ object ProfileStore {
     }
 
     private const val PREFS = "profile"
+    private const val KEY_NAME = "display_name"
     private const val KEY_DR_TIER = "dr_tier"
     private const val KEY_DR_NUM = "dr_num"
     private const val KEY_SR_TIER = "sr_tier"
     private const val KEY_SR_NUM = "sr_num"
+
+    const val DEFAULT_NAME = "412I"
+
+    /** Self-set display name for the header strip (default "412I"). */
+    fun loadName(context: Context): String {
+        val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val n = p.getString(KEY_NAME, "")?.trim().orEmpty()
+        return n.ifEmpty { DEFAULT_NAME }
+    }
+
+    fun saveName(context: Context, name: String) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_NAME, name.trim())
+            .apply()
+    }
 
     val TIERS = listOf("", "B", "S", "G", "P")
     val NUMS = listOf("", "1", "2", "3")

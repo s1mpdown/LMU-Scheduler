@@ -12,7 +12,7 @@
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Your ratings are shown locally only — you set them yourself. The app never fetches your RaceControl profile."
+        android:text="Your name and ratings are shown locally only — you set them yourself. The app never fetches your RaceControl profile."
         android:textColor="@color/text_muted"
         android:textSize="12sp" />
 </LinearLayout>

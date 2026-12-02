@@ -36,7 +36,7 @@ object ResultCardBinder {
         if (bmp != null) {
             photo.setImageBitmap(bmp)
         } else {
-            photo.setImageResource(ClassImage.forClassText("${e.carClass} ${e.eventName}"))
+            photo.setImageResource(ClassImage.forClassText("${e.carClass} ${e.car} ${e.eventName}"))
         }
 
         root.findViewById<TextView>(R.id.result_pos).text = ResultEntry.ordinal(e.finishPos)

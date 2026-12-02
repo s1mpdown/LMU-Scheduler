@@ -1,51 +1,226 @@
 {
-  "lmp3": {
-    "file": "File:Duqueine D08 LMP3 DKR Engineering (54745935184).jpg",
-    "license": "CC0",
-    "artist": "crash71100",
-    "page": "https://commons.wikimedia.org/wiki/File:Duqueine_D08_LMP3_DKR_Engineering_(54745935184).jpg",
-    "bytes": 389593
-  },
-  "lmp2": {
-    "file": "File:Dragonspeed Oreca 07 Maldonado Silverstone 2018.jpg",
+  "hyp_toyota": {
+    "subject": "Toyota GR010 Hybrid \u2014 Hypercar",
+    "file": "File:2023 6 Hours of Spa-Francorchamps Toyota Gazoo Racing Toyota GR010 Hybrid No.8 (DSC03836).jpg",
     "license": "CC BY-SA 4.0",
-    "artist": "John Chapman",
-    "page": "https://commons.wikimedia.org/wiki/File:Dragonspeed_Oreca_07_Maldonado_Silverstone_2018.jpg",
-    "bytes": 169607
+    "artist": "MarcelX42",
+    "page": "https://commons.wikimedia.org/wiki/File:2023_6_Hours_of_Spa-Francorchamps_Toyota_Gazoo_Racing_Toyota_GR010_Hybrid_No.8_(DSC03836).jpg",
+    "bytes": 151636
   },
-  "hypercar": {
+  "hyp_ferrari": {
+    "subject": "Ferrari 499P \u2014 Hypercar",
+    "file": "File:51 Ferrari AF Corse Ferrari 499P Lone Star Le Mans.jpg",
+    "license": "CC BY 4.0",
+    "artist": "Dylantk0ch",
+    "page": "https://commons.wikimedia.org/wiki/File:51_Ferrari_AF_Corse_Ferrari_499P_Lone_Star_Le_Mans.jpg",
+    "bytes": 316684
+  },
+  "hyp_peugeot": {
+    "subject": "Peugeot 9X8 \u2014 Hypercar",
+    "file": "File:2023 6 Hours of Spa-Francorchamps Peugeot TotalEnergies Peugeot 9X8 No.93 (DSC05645).jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "MarcelX42",
+    "page": "https://commons.wikimedia.org/wiki/File:2023_6_Hours_of_Spa-Francorchamps_Peugeot_TotalEnergies_Peugeot_9X8_No.93_(DSC05645).jpg",
+    "bytes": 135862
+  },
+  "hyp_cadillac": {
+    "subject": "Cadillac V-Series.R \u2014 Hypercar",
+    "file": "File:2023 6 Hours of Spa-Francorchamps Cadillac Racing Cadillac V-Series.R No.3 (DSC07010).jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "MarcelX42",
+    "page": "https://commons.wikimedia.org/wiki/File:2023_6_Hours_of_Spa-Francorchamps_Cadillac_Racing_Cadillac_V-Series.R_No.3_(DSC07010).jpg",
+    "bytes": 162035
+  },
+  "hyp_alpine": {
+    "subject": "Alpine A424 \u2014 Hypercar",
+    "file": "File:2024 6 Hours of Spa-Francorchamps Alpine Endurance Team Alpine A424 No.35 (DSC06252).jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "MarcelX42",
+    "page": "https://commons.wikimedia.org/wiki/File:2024_6_Hours_of_Spa-Francorchamps_Alpine_Endurance_Team_Alpine_A424_No.35_(DSC06252).jpg",
+    "bytes": 232536
+  },
+  "hyp_bmw": {
+    "subject": "BMW M Hybrid V8 \u2014 Hypercar",
+    "file": "File:2024-Retro-S BMW M-Hybrid-V8.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Wikisympathisant",
+    "page": "https://commons.wikimedia.org/wiki/File:2024-Retro-S_BMW_M-Hybrid-V8.jpg",
+    "bytes": 159521
+  },
+  "hyp_porsche": {
+    "subject": "Porsche 963 \u2014 Hypercar",
     "file": "File:12 Jota Lone Star Le Mans WEC.jpg",
     "license": "CC BY 4.0",
     "artist": "Dylantk0ch",
     "page": "https://commons.wikimedia.org/wiki/File:12_Jota_Lone_Star_Le_Mans_WEC.jpg",
     "bytes": 138734
   },
-  "gte": {
-    "file": "File:Porsche 991 RSR GTE (24460179561).jpg",
-    "license": "CC BY 2.0",
-    "artist": "David Merrett from Daventry, England",
-    "page": "https://commons.wikimedia.org/wiki/File:Porsche_991_RSR_GTE_(24460179561).jpg",
-    "bytes": 216448
-  },
-  "lmgt3": {
+  "gt3_amg": {
+    "subject": "Mercedes-AMG GT3 Evo \u2014 LMGT3",
     "file": "File:Gilbert Korthoff Motorsports's Mercedes-AMG GT3 Evo at the 2021 Road Race Show Case.jpg",
     "license": "CC BY 2.0",
     "artist": "Arturo Hurtado",
     "page": "https://commons.wikimedia.org/wiki/File:Gilbert_Korthoff_Motorsports%27s_Mercedes-AMG_GT3_Evo_at_the_2021_Road_Race_Show_Case.jpg",
     "bytes": 333394
   },
-  "grid": {
-    "file": "File:2023 6 Hours of Spa-Francorchamps Toyota Gazoo Racing Toyota GR010 Hybrid No.7 (DSC03150).jpg",
+  "gt3_porsche": {
+    "subject": "Porsche 911 GT3 R (992) \u2014 LMGT3",
+    "file": "File:AO Racing Porsche 992 GT3 R No. 77.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "TaurusEmerald",
+    "page": "https://commons.wikimedia.org/wiki/File:AO_Racing_Porsche_992_GT3_R_No._77.jpg",
+    "bytes": 369568
+  },
+  "gt3_ferrari": {
+    "subject": "Ferrari 296 GT3 \u2014 LMGT3",
+    "file": "File:2023 Ferrari 296 GT3 Daytona (cropped).jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Original:  350z33\nDerivative work:  350z33",
+    "page": "https://commons.wikimedia.org/wiki/File:2023_Ferrari_296_GT3_Daytona_(cropped).jpg",
+    "bytes": 209529
+  },
+  "gt3_lexus": {
+    "subject": "Lexus RC F GT3 \u2014 LMGT3",
+    "file": "File:Lexus RC-F GT3 (43274160264).jpg",
+    "license": "CC BY 2.0",
+    "artist": "Neil",
+    "page": "https://commons.wikimedia.org/wiki/File:Lexus_RC-F_GT3_(43274160264).jpg",
+    "bytes": 146676
+  },
+  "gt3_mclaren": {
+    "subject": "McLaren 720S GT3 \u2014 LMGT3",
+    "file": "File:Crucial McLaren WGI22 (1).jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "SmackJam",
+    "page": "https://commons.wikimedia.org/wiki/File:Crucial_McLaren_WGI22_(1).jpg",
+    "bytes": 287618
+  },
+  "gt3_bmw": {
+    "subject": "BMW M4 GT3 \u2014 LMGT3",
+    "file": "File:2022 BMW M4 GT3.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "MrWalkr",
+    "page": "https://commons.wikimedia.org/wiki/File:2022_BMW_M4_GT3.jpg",
+    "bytes": 255748
+  },
+  "gt3_lambo": {
+    "subject": "Lamborghini Hurac\u00e1n GT3 Evo \u2014 LMGT3",
+    "file": "File:Miguel Ramos, Barwell Motorsport Lamborghini Huracan GT3 Evo, 2019.jpg",
+    "license": "CC BY 2.0",
+    "artist": "Interceptor73",
+    "page": "https://commons.wikimedia.org/wiki/File:Miguel_Ramos,_Barwell_Motorsport_Lamborghini_Huracan_GT3_Evo,_2019.jpg",
+    "bytes": 185416
+  },
+  "gt3_aston": {
+    "subject": "Aston Martin Vantage GT3 Evo \u2014 LMGT3",
+    "file": "File:Aston Martin Vantage AMR GT3 EVO.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "HuBu854",
+    "page": "https://commons.wikimedia.org/wiki/File:Aston_Martin_Vantage_AMR_GT3_EVO.jpg",
+    "bytes": 69704
+  },
+  "gt3_ford": {
+    "subject": "Ford Mustang GT3 \u2014 LMGT3",
+    "file": "File:Ford Mustang GT3 88 Lone Star Le Mans WEC Proton Competition.jpg",
+    "license": "CC BY 4.0",
+    "artist": "Dylantk0ch",
+    "page": "https://commons.wikimedia.org/wiki/File:Ford_Mustang_GT3_88_Lone_Star_Le_Mans_WEC_Proton_Competition.jpg",
+    "bytes": 181837
+  },
+  "gt3_corvette": {
+    "subject": "Chevrolet Corvette Z06 GT3.R \u2014 LMGT3",
+    "file": "File:2024 6 Hours of Spa-Francorchamps TF Sport Chevrolet Corvette Z06 GT3.R No.81 (DSC02653).jpg",
     "license": "CC BY-SA 4.0",
     "artist": "MarcelX42",
-    "page": "https://commons.wikimedia.org/wiki/File:2023_6_Hours_of_Spa-Francorchamps_Toyota_Gazoo_Racing_Toyota_GR010_Hybrid_No.7_(DSC03150).jpg",
-    "bytes": 179285
+    "page": "https://commons.wikimedia.org/wiki/File:2024_6_Hours_of_Spa-Francorchamps_TF_Sport_Chevrolet_Corvette_Z06_GT3.R_No.81_(DSC02653).jpg",
+    "bytes": 171682
   },
-  "lmp3_alt": {
+  "lmp2_dragonspeed": {
+    "subject": "Oreca 07 \u2014 LMP2",
+    "file": "File:Dragonspeed Oreca 07 Maldonado Silverstone 2018.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "John Chapman",
+    "page": "https://commons.wikimedia.org/wiki/File:Dragonspeed_Oreca_07_Maldonado_Silverstone_2018.jpg",
+    "bytes": 169607
+  },
+  "lmp2_idec": {
+    "subject": "Oreca 07 (IDEC Sport) \u2014 LMP2",
+    "file": "File:Idec Sport Oreca 07 - 2019 European Le Mans Series - 4 hours of Silverstone.jpg",
+    "license": "CC BY 2.0",
+    "artist": "David Merrett",
+    "page": "https://commons.wikimedia.org/wiki/File:Idec_Sport_Oreca_07_-_2019_European_Le_Mans_Series_-_4_hours_of_Silverstone.jpg",
+    "bytes": 161212
+  },
+  "lmp2_united": {
+    "subject": "Oreca 07 (United Autosports) \u2014 LMP2",
+    "file": "File:Oreca 07 - Philip Hanson, Filipe Albuquerque & William Owen in the Esses at the 2022 Le Mans (53554073990).jpg",
+    "license": "CC BY-SA 2.0",
+    "artist": "Martin Lee from London, UK",
+    "page": "https://commons.wikimedia.org/wiki/File:Oreca_07_-_Philip_Hanson,_Filipe_Albuquerque_%26_William_Owen_in_the_Esses_at_the_2022_Le_Mans_(53554073990).jpg",
+    "bytes": 124438
+  },
+  "lmp3_duqueine": {
+    "subject": "Duqueine D08 \u2014 LMP3",
+    "file": "File:Duqueine D08 LMP3 DKR Engineering (54745935184).jpg",
+    "license": "CC0",
+    "artist": "crash71100",
+    "page": "https://commons.wikimedia.org/wiki/File:Duqueine_D08_LMP3_DKR_Engineering_(54745935184).jpg",
+    "bytes": 389593
+  },
+  "lmp3_ligier": {
+    "subject": "Ligier JS P320 \u2014 LMP3",
     "file": "File:Prototype Cup Germany, Ligier JS P320 (53985546485).jpg",
     "license": "CC BY 2.0",
     "artist": "Der Alf",
     "page": "https://commons.wikimedia.org/wiki/File:Prototype_Cup_Germany,_Ligier_JS_P320_(53985546485).jpg",
     "bytes": 214728
+  },
+  "lmp3_ligier325": {
+    "subject": "Ligier JS P325 \u2014 LMP3",
+    "file": "File:Ligier JS P325 at the 2025 24 Hours of Le Mans.jpg",
+    "license": "CC BY 4.0",
+    "artist": "Mickael Le rouzic",
+    "page": "https://commons.wikimedia.org/wiki/File:Ligier_JS_P325_at_the_2025_24_Hours_of_Le_Mans.jpg",
+    "bytes": 186171
+  },
+  "lmp3_ginetta": {
+    "subject": "Ginetta G61-LT-P3 \u2014 LMP3",
+    "file": "File:Prototype Cup Germany, Ginetta G61-LT-P3 (53985113026).jpg",
+    "license": "CC BY 2.0",
+    "artist": "Der Alf",
+    "page": "https://commons.wikimedia.org/wiki/File:Prototype_Cup_Germany,_Ginetta_G61-LT-P3_(53985113026).jpg",
+    "bytes": 173257
+  },
+  "gte_porsche": {
+    "subject": "Porsche 911 RSR \u2014 GTE",
+    "file": "File:Porsche 991 RSR GTE (24460179561).jpg",
+    "license": "CC BY 2.0",
+    "artist": "David Merrett from Daventry, England",
+    "page": "https://commons.wikimedia.org/wiki/File:Porsche_991_RSR_GTE_(24460179561).jpg",
+    "bytes": 216448
+  },
+  "gte_ferrari": {
+    "subject": "Ferrari 488 GTE \u2014 GTE",
+    "file": "File:AF Corse Ferrari 488 GTE Pier Guidi Silverstone 2018.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "John Chapman",
+    "page": "https://commons.wikimedia.org/wiki/File:AF_Corse_Ferrari_488_GTE_Pier_Guidi_Silverstone_2018.jpg",
+    "bytes": 190776
+  },
+  "gte_aston": {
+    "subject": "Aston Martin Vantage GTE \u2014 GTE",
+    "file": "File:TF Sport Aston Martin Vantage GTE Adam Silverstone 2018.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "John Chapman",
+    "page": "https://commons.wikimedia.org/wiki/File:TF_Sport_Aston_Martin_Vantage_GTE_Adam_Silverstone_2018.jpg",
+    "bytes": 209916
+  },
+  "grid": {
+    "subject": "Toyota GR010 Hybrid \u2014 multiclass fallback",
+    "file": "File:2023 6 Hours of Spa-Francorchamps Toyota Gazoo Racing Toyota GR010 Hybrid No.7 (DSC03150).jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "MarcelX42",
+    "page": "https://commons.wikimedia.org/wiki/File:2023_6_Hours_of_Spa-Francorchamps_Toyota_Gazoo_Racing_Toyota_GR010_Hybrid_No.7_(DSC03150).jpg",
+    "bytes": 179285
   }
 }

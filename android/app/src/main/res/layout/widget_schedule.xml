@@ -6,13 +6,17 @@
     android:background="@drawable/bg_widget"
     android:orientation="vertical">
 
-    <View
+    <!-- ImageView (not a plain View) so the layout stays strictly inside
+         the RemoteViews view whitelist on every launcher. -->
+    <ImageView
         android:layout_width="match_parent"
         android:layout_height="4dp"
         android:layout_marginLeft="14dp"
         android:layout_marginRight="14dp"
         android:layout_marginTop="8dp"
-        android:background="@drawable/rainbow_gradient" />
+        android:contentDescription="Accent"
+        android:scaleType="fitXY"
+        android:src="@drawable/rainbow_gradient" />
 
     <LinearLayout
         android:layout_width="match_parent"

@@ -1,6 +1,8 @@
 package dev.jett.lmuschedule.ui
 
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -16,6 +18,16 @@ class TierFragment : Fragment() {
     private lateinit var tier: String
     private lateinit var adapter: RaceAdapter
     private lateinit var emptyLabel: TextView
+
+    // One-second ticker for the cards' countdown/stopwatch lines; runs
+    // only while this page is resumed (visible), updates text in place.
+    private val tickerHandler = Handler(Looper.getMainLooper())
+    private val ticker = object : Runnable {
+        override fun run() {
+            if (::adapter.isInitialized) adapter.tick()
+            tickerHandler.postDelayed(this, 1000)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -41,6 +53,13 @@ class TierFragment : Fragment() {
     override fun onResume() {
         super.onResume()
         if (::adapter.isInitialized) reload()
+        tickerHandler.removeCallbacks(ticker)
+        tickerHandler.post(ticker)
+    }
+
+    override fun onPause() {
+        tickerHandler.removeCallbacks(ticker)
+        super.onPause()
     }
 
     private fun reload() {
