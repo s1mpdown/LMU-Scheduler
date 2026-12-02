@@ -47,6 +47,14 @@ import dev.jett.lmuschedule.util.TimeFmt
  *  - Reliability rules from v1.1 all stand: synchronous render inside
  *    the broadcast, every step guarded, any failure degrades to the
  *    minimal text-only fallback layout.
+ *  - v1.3 taps: widgets can't take swipes (the launcher owns the
+ *    gesture), so tapping the CARD advances the loop to the next slide
+ *    immediately. The tap goes through the same advance+render path as
+ *    a rotation tick, and renderAll re-arms the alarm chain from that
+ *    moment — the pending tick is the same PendingIntent, so it is
+ *    replaced, never doubled (no advance-a-second-later surprise).
+ *    The pinned CLOCK strip keeps the open-the-app tap; the card
+ *    itself is advance-only.
  */
 class ScheduleWidgetProvider : AppWidgetProvider() {
 
@@ -60,7 +68,10 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
-        if (intent.action == ACTION_ROTATE) {
+        // ACTION_ROTATE is the alarm chain's tick; ACTION_ADVANCE is a
+        // tap on the card. Both do the same thing: advance one slide,
+        // re-render now, and re-arm the chain from this moment.
+        if (intent.action == ACTION_ROTATE || intent.action == ACTION_ADVANCE) {
             val mgr = AppWidgetManager.getInstance(context)
             val ids = mgr.getAppWidgetIds(
                 ComponentName(context, ScheduleWidgetProvider::class.java)
@@ -81,6 +92,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
 
     companion object {
         const val ACTION_ROTATE = "dev.jett.lmuschedule.action.WIDGET_ROTATE"
+        const val ACTION_ADVANCE = "dev.jett.lmuschedule.action.WIDGET_ADVANCE"
 
         private const val PREFS = "widget_state"
         private const val KEY_SLIDE = "slide_index"
@@ -187,7 +199,11 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             val slide = slides[index]
 
             views.setTextViewText(R.id.widget_date, TimeFmt.day(now))
-            views.setOnClickPendingIntent(R.id.widget_root, launchIntent(context))
+            // Tap targets (v1.3): the card advances the loop; the
+            // pinned clock strip opens the app. The strip is a child of
+            // the root, so its intent wins where the two overlap.
+            views.setOnClickPendingIntent(R.id.widget_root, advanceIntent(context))
+            views.setOnClickPendingIntent(R.id.widget_clock_strip, launchIntent(context))
             views.setTextViewText(
                 R.id.widget_dots,
                 slides.indices.joinToString("  ") { if (it == index) "●" else "○" }
@@ -237,6 +253,16 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 .setAction(ACTION_ROTATE)
             return PendingIntent.getBroadcast(
                 context, 9, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        }
+
+        /** Tap-to-advance broadcast (the card's click target). */
+        private fun advanceIntent(context: Context): PendingIntent {
+            val intent = Intent(context, ScheduleWidgetProvider::class.java)
+                .setAction(ACTION_ADVANCE)
+            return PendingIntent.getBroadcast(
+                context, 10, intent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
         }

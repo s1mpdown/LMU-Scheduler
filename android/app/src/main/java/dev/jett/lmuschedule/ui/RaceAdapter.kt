@@ -26,8 +26,9 @@ class RaceAdapter : RecyclerView.Adapter<RaceAdapter.Holder>() {
 
     /** Per-second refresh of the visible cards' time lines only — the
      *  list is NOT rebound, so scrolling and photos stay put while the
-     *  countdown/stopwatch text ticks. Called by the fragment's ticker
-     *  while the page is visible. */
+     *  countdown text ticks. Called by the fragment's ticker while the
+     *  page is visible; when a start boundary passes, the fragment
+     *  reloads (re-sort + rebind) instead of calling this. */
     fun tick() {
         val now = System.currentTimeMillis()
         attachedHolders.forEach { it.updateTimes(now) }
@@ -77,28 +78,28 @@ class RaceAdapter : RecyclerView.Adapter<RaceAdapter.Holder>() {
             series.text = race.series
             track.text = race.track
 
-            val relevant = race.relevantStarts(now).take(4)
-            slots.text = if (relevant.isEmpty()) {
+            // The list starts at the nearest ENTERABLE start — a session
+            // that has begun (past its start+5 s cutoff) never appears.
+            val upcoming = race.enterableStarts(now).take(4)
+            slots.text = if (upcoming.isEmpty()) {
                 ""
             } else {
-                "UPCOMING (LOCAL)\n" + relevant.joinToString("\n") { TimeFmt.dayTime(it) }
+                "UPCOMING (LOCAL)\n" + upcoming.joinToString("\n") { TimeFmt.dayTime(it) }
             }
             updateTimes(now)
         }
 
-        /** Time-sensitive text only — safe to call every second. */
+        /** Time-sensitive text only — safe to call every second.
+         *  The headline is ALWAYS the nearest enterable start with its
+         *  ticking countdown (v1.3): elapsed/remaining for a running
+         *  session is gone entirely, in every styling — once a session
+         *  passes its start+5 s cutoff the fragment reloads and this
+         *  card shows the next round instead. */
         fun updateTimes(now: Long) {
             val race = this.race ?: return
             val ctx = itemView.context
-            val live = race.liveStart(now)
-            val upcoming = race.nextStart(now)
+            val upcoming = race.enterableStart(now)
             when {
-                live != null -> {
-                    val end = race.endOf(live)
-                    next.text = "LIVE NOW · ${TimeFmt.spanPrecise(now - live)} elapsed · " +
-                        "${TimeFmt.spanPrecise(end - now)} left"
-                    next.setTextColor(ContextCompat.getColor(ctx, R.color.live_red))
-                }
                 upcoming != null -> {
                     next.text = "Next · ${TimeFmt.dayTime(upcoming)} · " +
                         TimeFmt.untilPrecise(upcoming, now)

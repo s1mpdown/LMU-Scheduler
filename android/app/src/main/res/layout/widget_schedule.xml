@@ -5,7 +5,10 @@
      text readable, and the content is: rainbow strip, the pinned local
      clock (never part of the rotation), then the rotating tier slide —
      tier chip, series, track, start line and a Chronometer counting
-     DOWN to that tier's next start. Only RemoteViews-whitelisted views. -->
+     DOWN to that tier's next start. Only RemoteViews-whitelisted views.
+     v1.3 taps: the card advances the loop to the next slide (widgets
+     can't take swipes — the launcher owns gestures); the clock strip
+     (widget_clock_strip) is the open-the-app target. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
@@ -53,6 +56,7 @@
             android:paddingTop="6dp">
 
             <LinearLayout
+                android:id="@+id/widget_clock_strip"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"

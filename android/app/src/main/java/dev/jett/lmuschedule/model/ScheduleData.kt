@@ -34,9 +34,29 @@ data class Race(
     /** First start strictly in the future. */
     fun nextStart(nowMs: Long): Long? = startsMs.firstOrNull { it > nowMs }
 
+    /**
+     * The app card's headline start: the first start whose entry window
+     * is still open. A session stays the headline until
+     * [ENTERABLE_GRACE_MS] after it begins; once it is 5 s in, nobody
+     * can enter any more (registration closes at the start), so the
+     * card rolls forward to the next round. Ari's rule (v1.3) — the
+     * widget's strictly-future logic, plus his 5 s grace.
+     */
+    fun enterableStart(nowMs: Long): Long? =
+        startsMs.firstOrNull { nowMs < it + ENTERABLE_GRACE_MS }
+
+    /** All starts whose entry window is still open, ascending. */
+    fun enterableStarts(nowMs: Long): List<Long> =
+        startsMs.filter { nowMs < it + ENTERABLE_GRACE_MS }
+
     /** Starts not yet finished (live one first, then upcoming). */
     fun relevantStarts(nowMs: Long): List<Long> =
         startsMs.filter { endOf(it) > nowMs }
+
+    companion object {
+        /** Grace after a start before the card rolls to the next round. */
+        const val ENTERABLE_GRACE_MS = 5_000L
+    }
 }
 
 data class Schedule(

@@ -12,6 +12,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import dev.jett.lmuschedule.R
 import dev.jett.lmuschedule.data.ScheduleRepository
+import dev.jett.lmuschedule.model.Race
 
 class TierFragment : Fragment() {
 
@@ -19,12 +20,24 @@ class TierFragment : Fragment() {
     private lateinit var adapter: RaceAdapter
     private lateinit var emptyLabel: TextView
 
-    // One-second ticker for the cards' countdown/stopwatch lines; runs
-    // only while this page is resumed (visible), updates text in place.
+    // What the page currently shows, so the per-second ticker can tell
+    // when a start boundary has passed (a session crossing its
+    // start+5 s cutoff changes a card's headline start and/or the sort
+    // order) and the list must roll forward — re-sort + rebind — rather
+    // than just re-render countdown text.
+    private var shownOrder: List<Race> = emptyList()
+    private var shownHeads: Map<Race, Long?> = emptyMap()
+
+    // One-second ticker for the cards' countdown lines; runs only while
+    // this page is resumed (visible). Each tick either updates the time
+    // text in place or, at a start boundary, reloads the whole list so
+    // the flipped card lands in its new position within ~1 s.
     private val tickerHandler = Handler(Looper.getMainLooper())
     private val ticker = object : Runnable {
         override fun run() {
-            if (::adapter.isInitialized) adapter.tick()
+            if (::adapter.isInitialized) {
+                if (rollForwardDue()) reload() else adapter.tick()
+            }
             tickerHandler.postDelayed(this, 1000)
         }
     }
@@ -66,7 +79,9 @@ class TierFragment : Fragment() {
         val now = System.currentTimeMillis()
         val races = ScheduleRepository.load(requireContext())
             .racesForTier(tier)
-            .sortedBy { r -> r.liveStart(now) ?: r.nextStart(now) ?: Long.MAX_VALUE }
+            .sortedBy { r -> r.enterableStart(now) ?: Long.MAX_VALUE }
+        shownOrder = races
+        shownHeads = races.associateWith { r -> r.enterableStart(now) }
         adapter.submit(races)
         emptyLabel.visibility = if (races.isEmpty()) View.VISIBLE else View.GONE
         emptyLabel.text = if (tier == "Special") {
@@ -76,6 +91,20 @@ class TierFragment : Fragment() {
         } else {
             "No $tier races in the current schedule data."
         }
+    }
+
+    /** True when the page must roll forward: any series' nearest
+     *  enterable start has moved since the last reload (its previous
+     *  headline session crossed the start+5 s cutoff), or the sort
+     *  order those starts produce has changed. ScheduleRepository is
+     *  in-memory cached, so this per-second check is cheap. */
+    private fun rollForwardDue(): Boolean {
+        val now = System.currentTimeMillis()
+        val fresh = ScheduleRepository.load(requireContext())
+            .racesForTier(tier)
+            .sortedBy { r -> r.enterableStart(now) ?: Long.MAX_VALUE }
+        if (fresh != shownOrder) return true
+        return fresh.any { r -> r.enterableStart(now) != shownHeads[r] }
     }
 
     companion object {

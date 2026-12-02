@@ -87,3 +87,17 @@ the API snapshot. Canonical local copies live in the project tree
   "Couldn't check for updates"), and the header EDIT target is now a
   proper 48dp button — only the profile name still deep-links to
   RaceControl in the browser. Publish with tag `v1.2`.
+- v1.3 (versionCode 4) was built locally and delivered as
+  `LMU-Scheduler-v1.3.apk`. Changes: the in-app tier pages roll
+  forward like the widget. A series card's headline is its nearest
+  ENTERABLE start — a session stays headline until 5 s after its
+  start (`Race.ENTERABLE_GRACE_MS`), then the card flips to the next
+  round, the page re-sorts by that start, and the UPCOMING list
+  begins there too. The LIVE NOW elapsed/remaining headline is gone
+  entirely — no in-session line anywhere, in any styling. The
+  per-second ticker drives the flip live (reload within ~1 s of the
+  cutoff). Also in v1.3: the widget gained tap-to-advance — tapping
+  the card moves the loop to the next tier slide immediately and
+  re-arms the ~9 s auto-advance from that tap (the clock strip keeps
+  the open-the-app tap; the card is advance-only). No new binary
+  assets. Publish with tag `v1.3`.
