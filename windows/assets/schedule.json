@@ -1,0 +1,146 @@
+{
+  "generated_at_utc": "2026-12-02T17:48:48Z",
+  "source": "https://racecontrol.gg/ (Upcoming Daily Races section)",
+  "timezone_note": "Badge times on racecontrol.gg read as UTC.",
+  "specials": [],
+  "specials_note": "Official LMU Special Events are not listed on the public RaceControl site (in-game only) as of 2026-12-02; see specials_seed.json for hand-seeded entries.",
+  "races": [
+    {
+      "tier": "Silver",
+      "tier_raw": "intermediate",
+      "series": "ELMS Sprint Trophy",
+      "track": "Imola",
+      "duration_min": 44,
+      "starts_utc": [
+        "2026-12-02T17:50:00Z",
+        "2026-12-02T18:50:00Z",
+        "2026-12-02T19:50:00Z",
+        "2026-12-02T20:50:00Z",
+        "2026-12-02T21:50:00Z",
+        "2026-12-02T22:50:00Z",
+        "2026-12-02T23:50:00Z"
+      ]
+    },
+    {
+      "tier": "Gold",
+      "tier_raw": "advanced",
+      "series": "ELMS Super 60",
+      "track": "Fuji Wec 2023",
+      "duration_min": 73,
+      "starts_utc": [
+        "2026-12-02T17:55:00Z",
+        "2026-12-02T19:25:00Z",
+        "2026-12-02T20:55:00Z",
+        "2026-12-02T22:25:00Z",
+        "2026-12-02T23:55:00Z"
+      ]
+    },
+    {
+      "tier": "Bronze",
+      "tier_raw": "beginner",
+      "series": "Logitech McLaren G Challenge Winter - Q4",
+      "track": "Portimao Wec 2023",
+      "duration_min": 30,
+      "starts_utc": [
+        "2026-12-02T18:00:00Z",
+        "2026-12-02T18:45:00Z",
+        "2026-12-02T19:30:00Z",
+        "2026-12-02T20:15:00Z",
+        "2026-12-02T21:00:00Z",
+        "2026-12-02T21:45:00Z",
+        "2026-12-02T22:30:00Z",
+        "2026-12-02T23:15:00Z"
+      ]
+    },
+    {
+      "tier": "Silver",
+      "tier_raw": "intermediate",
+      "series": "LMGT3 Sprint Cup",
+      "track": "Paul Ricard 2025",
+      "duration_min": 44,
+      "starts_utc": [
+        "2026-12-02T18:10:00Z",
+        "2026-12-02T19:10:00Z",
+        "2026-12-02T20:10:00Z",
+        "2026-12-02T21:10:00Z",
+        "2026-12-02T22:10:00Z",
+        "2026-12-02T23:10:00Z"
+      ]
+    },
+    {
+      "tier": "Bronze",
+      "tier_raw": "beginner",
+      "series": "LMP3 Fixed",
+      "track": "Sebring",
+      "duration_min": 32,
+      "starts_utc": [
+        "2026-12-02T18:15:00Z",
+        "2026-12-02T19:00:00Z",
+        "2026-12-02T19:45:00Z",
+        "2026-12-02T20:30:00Z",
+        "2026-12-02T21:15:00Z",
+        "2026-12-02T22:00:00Z",
+        "2026-12-02T22:45:00Z",
+        "2026-12-02T23:30:00Z"
+      ]
+    },
+    {
+      "tier": "Gold",
+      "tier_raw": "advanced",
+      "series": "WEC-Xperience",
+      "track": "Silverstone 2025",
+      "duration_min": 73,
+      "starts_utc": [
+        "2026-12-02T18:25:00Z",
+        "2026-12-02T19:55:00Z",
+        "2026-12-02T21:25:00Z",
+        "2026-12-02T22:55:00Z"
+      ]
+    },
+    {
+      "tier": "Bronze",
+      "tier_raw": "beginner",
+      "series": "LMGT3 Fixed",
+      "track": "Fuji Wec 2023",
+      "duration_min": 31,
+      "starts_utc": [
+        "2026-12-02T18:30:00Z",
+        "2026-12-02T19:15:00Z",
+        "2026-12-02T20:00:00Z",
+        "2026-12-02T20:45:00Z",
+        "2026-12-02T21:30:00Z",
+        "2026-12-02T22:15:00Z",
+        "2026-12-02T23:00:00Z",
+        "2026-12-02T23:45:00Z"
+      ]
+    },
+    {
+      "tier": "Silver",
+      "tier_raw": "intermediate",
+      "series": "Prototype Classic",
+      "track": "Road Atlanta 2026",
+      "duration_min": 44,
+      "starts_utc": [
+        "2026-12-02T18:30:00Z",
+        "2026-12-02T19:30:00Z",
+        "2026-12-02T20:30:00Z",
+        "2026-12-02T21:30:00Z",
+        "2026-12-02T22:30:00Z",
+        "2026-12-02T23:30:00Z"
+      ]
+    },
+    {
+      "tier": "Gold",
+      "tier_raw": "advanced",
+      "series": "One Stint Sprint",
+      "track": "Interlagos 2024",
+      "duration_min": 55,
+      "starts_utc": [
+        "2026-12-02T18:55:00Z",
+        "2026-12-02T20:25:00Z",
+        "2026-12-02T21:55:00Z",
+        "2026-12-02T23:25:00Z"
+      ]
+    }
+  ]
+}
