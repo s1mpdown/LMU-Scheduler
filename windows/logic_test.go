@@ -188,3 +188,30 @@ func TestUntilPrecise(t *testing.T) {
 		}
 	}
 }
+
+func TestNextSlateAndBoundary(t *testing.T) {
+	// 2026-12-03 08:44 JST == 2026-12-02 23:44 UTC: the next slate
+	// drops at 2026-12-03 00:00 UTC == 09:00 JST.
+	jst := time.FixedZone("JST", 9*3600)
+	now := time.Date(2026, 12, 3, 8, 44, 0, 0, jst)
+	wantSlate := time.Date(2026, 12, 3, 0, 0, 0, 0, time.UTC).UnixMilli()
+	if got := nextSlateMs(now.UnixMilli()); got != wantSlate {
+		t.Fatalf("nextSlateMs = %d, want %d", got, wantSlate)
+	}
+	// Boundary refresh fires at 00:05 UTC: 21 minutes after 23:44 UTC.
+	if d := nextBoundaryDelay(now); d != 21*time.Minute {
+		t.Fatalf("nextBoundaryDelay = %v, want 21m", d)
+	}
+	// Just after a boundary (00:06 UTC), the next one is ~24 h away.
+	after := time.Date(2026, 12, 3, 0, 6, 0, 0, time.UTC)
+	if d := nextBoundaryDelay(after); d != 23*time.Hour+59*time.Minute {
+		t.Fatalf("nextBoundaryDelay(after) = %v, want 23h59m", d)
+	}
+	// The empty-state text carries the local slate time.
+	old := time.Local
+	time.Local = jst
+	defer func() { time.Local = old }()
+	if txt := noMoreStartsText(now.UnixMilli()); !strings.Contains(txt, "new slate at 09:00") {
+		t.Fatalf("noMoreStartsText = %q, want it to name 09:00", txt)
+	}
+}

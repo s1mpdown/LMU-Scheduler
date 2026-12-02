@@ -11,9 +11,10 @@ package main
 //     (bottom of the z-order — see pinned.go)
 //
 // Data posture: the public RaceControl schedule pages only, fetched
-// politely (on open when stale >3 h, ~6 h background cadence, manual
-// refresh). Profile badges are self-set locally. No login, no tokens,
-// no profile/rating fetching — ever.
+// politely (on open when stale >3 h, ~6 h background cadence, a
+// refresh just after each UTC midnight when the new day's slate
+// publishes, manual refresh). Profile badges are self-set locally.
+// No login, no tokens, no profile/rating fetching — ever.
 
 import (
 	"runtime"
@@ -110,6 +111,7 @@ func (a *App) build() error {
 	}
 	go a.tickerLoop()
 	go a.refreshLoop()
+	go a.boundaryLoop()
 	return nil
 }
 
@@ -128,6 +130,18 @@ func (a *App) refreshLoop() {
 	t := time.NewTicker(6 * time.Hour)
 	defer t.Stop()
 	for range t.C {
+		a.refreshAsync(false)
+	}
+}
+
+// boundaryLoop: the source only ever publishes the CURRENT UTC day's
+// slate, so the data runs dry every morning — the last starts are gone
+// hours before the next slate exists. Sleep until just after each UTC
+// midnight (00:05, once the new slate is live) and refresh, in
+// addition to the ~6 h cadence. Windows v1.1 (Android v1.4 twin).
+func (a *App) boundaryLoop() {
+	for {
+		time.Sleep(nextBoundaryDelay(time.Now()))
 		a.refreshAsync(false)
 	}
 }

@@ -1,6 +1,8 @@
 package dev.jett.lmuschedule.util
 
 import java.text.SimpleDateFormat
+import java.time.Instant
+import java.time.ZoneOffset
 import java.util.Date
 import java.util.Locale
 
@@ -56,6 +58,32 @@ object TimeFmt {
             else -> "in ${s}s"
         }
     }
+
+    /**
+     * Epoch ms of the next UTC midnight. racecontrol.gg's homepage
+     * only ever lists the remainder of the CURRENT UTC day, so that
+     * midnight is when the new day's slate is published — the moment
+     * a dried-up schedule refills.
+     */
+    fun nextSlateMs(nowMs: Long): Long {
+        val todayUtc = Instant.ofEpochMilli(nowMs)
+            .atZone(ZoneOffset.UTC).toLocalDate()
+        return todayUtc.plusDays(1)
+            .atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+    }
+
+    /** "09:00" — the next slate drop, in device-local time. */
+    fun nextSlateTime(nowMs: Long): String =
+        timeFmt().format(Date(nextSlateMs(nowMs)))
+
+    /**
+     * Honest empty state (v1.4) for a series whose published starts
+     * have all run out: say WHY there is nothing, and when the new
+     * slate lands — never a bare "no data".
+     */
+    fun noMoreStartsText(nowMs: Long): String =
+        "No more starts in today's published schedule · " +
+            "new slate at ${nextSlateTime(nowMs)}"
 
     /** Bare seconds-precision span: "42s" / "3m 20s" / "1h 04m 09s". */
     fun spanPrecise(spanMs: Long): String {

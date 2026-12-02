@@ -27,7 +27,9 @@ track on the same releases (see `docs/RELEASING.md`).
 Same rules as the Android app:
 
 - Schedule data comes only from RaceControl's **public** pages,
-  fetched politely (~6 h background cadence, on open when stale
+  fetched politely (~6 h background cadence, a refresh just after
+  each UTC midnight — the site only ever publishes the current UTC
+  day, and the new slate lands at 00:00 UTC — on open when stale
   > 3 h, manual refresh). Special Events come from the same
   hand-seeded file as Android (`assets/specials_seed.json`).
 - The app **never** fetches driver-profile or rating data — no
@@ -58,14 +60,14 @@ OS, no CGo:
 cd windows
 # one-time: regenerate the icon/version/manifest resource
 go-winres simply --arch amd64 --out rsrc --icon assets/icon.png \
-  --manifest gui --product-version 1.0.0.0 --file-version 1.0.0.0 \
+  --manifest gui --product-version 1.1.0.0 --file-version 1.1.0.0 \
   --product-name "LMU Scheduler" \
   --file-description "LMU Race Schedule - Windows tray companion" \
-  --original-filename "LMU-Scheduler-Windows-v1.0.exe"
+  --original-filename "LMU-Scheduler-Windows-v1.1.exe"
 
 GOOS=windows GOARCH=amd64 CGO_ENABLED=0 \
   go build -ldflags "-H windowsgui -s -w" \
-  -o LMU-Scheduler-Windows-v1.0.exe .
+  -o LMU-Scheduler-Windows-v1.1.exe .
 ```
 
 The pure data layer (schedule model, fetcher, photo law, updater

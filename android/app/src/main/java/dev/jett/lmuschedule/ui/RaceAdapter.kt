@@ -9,6 +9,7 @@ import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import dev.jett.lmuschedule.R
 import dev.jett.lmuschedule.model.Race
+import dev.jett.lmuschedule.model.Schedule
 import dev.jett.lmuschedule.util.ClassImage
 import dev.jett.lmuschedule.util.TimeFmt
 
@@ -108,7 +109,16 @@ class RaceAdapter : RecyclerView.Adapter<RaceAdapter.Holder>() {
                     )
                 }
                 else -> {
-                    next.text = "No upcoming starts in current data"
+                    // Honest empty state (v1.4): the source publishes
+                    // only the current UTC day, so a dried-up daily
+                    // series says why — and when the new slate lands.
+                    // Specials are hand-seeded events, not part of the
+                    // daily slate, so they keep the plain wording.
+                    next.text = if (race.tier == Schedule.TIER_SPECIAL) {
+                        "No upcoming starts in current data"
+                    } else {
+                        TimeFmt.noMoreStartsText(now)
+                    }
                     next.setTextColor(ContextCompat.getColor(ctx, R.color.text_muted))
                 }
             }

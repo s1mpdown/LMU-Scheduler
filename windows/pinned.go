@@ -463,10 +463,13 @@ func (pc *pinnedCard) paint(canvas *walk.Canvas, bounds walk.Rectangle) error {
 				walk.Rectangle{X: 18, Y: 214, Width: pinW - 36, Height: 26}, single)
 		}
 	} else {
-		_ = canvas.DrawText("No upcoming races in current data",
+		// Honest empty state (v1.1): this tier's published starts
+		// have run out for the current UTC day — say so, and when
+		// the new slate lands.
+		_ = canvas.DrawText("No more starts in today's schedule",
 			fontPinSeries, colText,
 			walk.Rectangle{X: 18, Y: 150, Width: pinW - 36, Height: 26}, single)
-		_ = canvas.DrawText(strings.ToUpper(tier)+" · next slide soon",
+		_ = canvas.DrawText("New slate at "+nextSlateLocalTime(now.UnixMilli()),
 			fontPinTrack, colMuted,
 			walk.Rectangle{X: 18, Y: 180, Width: pinW - 36, Height: 20}, single)
 	}

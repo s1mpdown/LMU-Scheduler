@@ -424,8 +424,14 @@ func (a *App) updateCardTimes(nowMs int64) {
 		if head, ok := ch.race.EnterableStart(nowMs); ok {
 			ch.next.SetText("Next · " + dayTime(head) + " · " + untilPrecise(head, nowMs))
 			ch.next.SetTextColor(colText)
-		} else {
+		} else if ch.race.Tier == tierSpecial {
+			// Hand-seeded events aren't part of the daily slate.
 			ch.next.SetText("No upcoming starts in current data")
+			ch.next.SetTextColor(colMuted)
+		} else {
+			// Honest empty state (v1.1): why, and when the new
+			// slate lands — never a bare "no data".
+			ch.next.SetText(noMoreStartsText(nowMs))
 			ch.next.SetTextColor(colMuted)
 		}
 	}

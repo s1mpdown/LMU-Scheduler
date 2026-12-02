@@ -13,6 +13,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.Observer
 import androidx.viewpager2.widget.ViewPager2
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
@@ -23,6 +24,7 @@ import dev.jett.lmuschedule.data.ScheduleRepository
 import dev.jett.lmuschedule.data.UpdateChecker
 import dev.jett.lmuschedule.model.Schedule
 import dev.jett.lmuschedule.util.TimeFmt
+import java.util.UUID
 
 class MainActivity : FragmentActivity() {
 
@@ -32,7 +34,15 @@ class MainActivity : FragmentActivity() {
     private lateinit var badgeDr: TextView
     private lateinit var badgeSr: TextView
     private val tabViews = ArrayList<TextView>()
-    private var refreshRequested = false
+
+    // Refresh plumbing (reworked in v1.4 — see requestRefresh/onResume):
+    // refreshInFlight guards duplicate pulls; currentRefreshId ties the
+    // WorkInfo observer to the exact request it is waiting on;
+    // renderedGeneratedAtMs is the schedule stamp the UI last rendered,
+    // so a background fetch landing under a resumed app is detected.
+    private var refreshInFlight = false
+    private var currentRefreshId: UUID? = null
+    private var renderedGeneratedAtMs = -1L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -100,10 +110,11 @@ class MainActivity : FragmentActivity() {
             }
         }
 
-        // Gentle background cadence + a catch-up pull if the data is old.
+        // Gentle background cadence: the 6 h periodic plus the
+        // UTC-midnight boundary chain (v1.4). The stale-data catch-up
+        // pull lives in onResume, which also fires right after this.
         RefreshWorker.schedulePeriodic(this)
-        observeRefreshResults()
-        if (ScheduleRepository.isStale(this, STALE_MS)) requestRefresh()
+        RefreshWorker.scheduleNextBoundary(this)
         updateUpdatedLabel()
 
         // App update check (throttled inside UpdateChecker, ~6 h cadence).
@@ -112,6 +123,31 @@ class MainActivity : FragmentActivity() {
                 if (isFinishing) return@runOnUiThread
                 showUpdateDialog(update)
             }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Re-render if the cached data moved while we were away — a
+        // background fetch (6 h periodic, UTC-midnight boundary job)
+        // landing under a backgrounded app swaps the repository cache,
+        // and a resumed activity would otherwise keep showing the old
+        // stamp forever.
+        if (renderedGeneratedAtMs >= 0 &&
+            ScheduleRepository.load(this).generatedAtMs != renderedGeneratedAtMs
+        ) {
+            rebuildPager()
+            updateUpdatedLabel()
+        }
+        // THE v1.4 FIX for "opened the app, nothing refreshed": the
+        // stale check used to live only in onCreate. Bringing the app
+        // forward from recents never reruns onCreate, so a resumed app
+        // never re-checked — on 2026-12-03 the phone sat on a 04:08
+        // fetch at 08:44 (4½ h old, past the 3 h rule) with the Gold
+        // page bleeding out, and nothing fired. The check lives here
+        // now, so EVERY foregrounding re-evaluates it.
+        if (!refreshInFlight && ScheduleRepository.isStale(this, STALE_MS)) {
+            requestRefresh()
         }
     }
 
@@ -298,33 +334,70 @@ class MainActivity : FragmentActivity() {
 
     // ---- schedule refresh ---------------------------------------------------
 
+    /**
+     * Fire a one-time refresh and watch THAT request — by id — to its
+     * end. The pre-v1.4 code observed the unique-work LiveData and took
+     * `infos.firstOrNull()`, which can be a PREVIOUS run's WorkInfo:
+     * its SUCCEEDED state could satisfy the observer before the new
+     * fetch landed (clearing the flag, so the real completion was then
+     * ignored and nothing re-rendered), and a worker in retry backoff
+     * never produced a terminal state for the UI at all. Observing the
+     * exact request id removes the ambiguity.
+     */
     private fun requestRefresh() {
-        refreshRequested = true
+        if (refreshInFlight) return
+        refreshInFlight = true
         updatedLabel.text = "Refreshing…"
-        RefreshWorker.refreshNow(this)
-    }
-
-    private fun observeRefreshResults() {
-        WorkManager.getInstance(this)
-            .getWorkInfosForUniqueWorkLiveData(RefreshWorker.ONETIME_NAME)
-            .observe(this) { infos ->
-                if (!refreshRequested) return@observe
-                val info = infos.firstOrNull() ?: return@observe
-                if (info.state == WorkInfo.State.SUCCEEDED) {
-                    refreshRequested = false
-                    val page = pager.currentItem
-                    pager.adapter = TierPagerAdapter(this)
-                    pager.setCurrentItem(page, false)
-                    updateUpdatedLabel()
-                } else if (info.state == WorkInfo.State.FAILED) {
-                    refreshRequested = false
-                    updateUpdatedLabel()
+        val id = RefreshWorker.refreshNow(this)
+        currentRefreshId = id
+        val wm = WorkManager.getInstance(this)
+        var sawRunning = false
+        lateinit var observer: Observer<WorkInfo?>
+        observer = Observer { info ->
+            if (info == null) return@Observer
+            when {
+                info.state == WorkInfo.State.RUNNING -> sawRunning = true
+                info.state == WorkInfo.State.SUCCEEDED -> {
+                    wm.getWorkInfoByIdLiveData(id).removeObserver(observer)
+                    if (currentRefreshId == id) {
+                        refreshInFlight = false
+                        rebuildPager()
+                        updateUpdatedLabel()
+                    }
+                }
+                info.state.isFinished -> { // FAILED or CANCELLED
+                    wm.getWorkInfoByIdLiveData(id).removeObserver(observer)
+                    if (currentRefreshId == id) {
+                        refreshInFlight = false
+                        updateUpdatedLabel()
+                    }
+                }
+                info.state == WorkInfo.State.ENQUEUED && sawRunning -> {
+                    // Retry backoff: the worker stays alive in the
+                    // background, but the UI settles instead of sitting
+                    // on "Refreshing…" — when a retry eventually lands,
+                    // onResume's data-changed check re-renders.
+                    wm.getWorkInfoByIdLiveData(id).removeObserver(observer)
+                    if (currentRefreshId == id) {
+                        refreshInFlight = false
+                        updateUpdatedLabel()
+                    }
                 }
             }
+        }
+        wm.getWorkInfoByIdLiveData(id).observe(this, observer)
+    }
+
+    private fun rebuildPager() {
+        val page = pager.currentItem
+        pager.adapter = TierPagerAdapter(this)
+        pager.setCurrentItem(page, false)
+        renderedGeneratedAtMs = ScheduleRepository.load(this).generatedAtMs
     }
 
     private fun updateUpdatedLabel() {
         val s = ScheduleRepository.load(this)
+        renderedGeneratedAtMs = s.generatedAtMs
         updatedLabel.text = if (s.generatedAtMs > 0) {
             "Schedule as of ${TimeFmt.dayTime(s.generatedAtMs)}"
         } else {

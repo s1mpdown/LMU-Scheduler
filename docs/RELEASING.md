@@ -16,7 +16,7 @@
 ## Windows client (separate version track, same releases)
 
 - The Windows build is versioned independently (`appVersion` in
-  `windows/updater.go`, currently `1.0`) and ships as an asset named
+  `windows/updater.go`, currently `1.1`) and ships as an asset named
   **`LMU-Scheduler-Windows-v<version>.exe`** attached to a release on
   this repo. The release *tag* belongs to the Android track — the
   Windows updater never looks at tags. It scans the assets of the
@@ -132,3 +132,32 @@ the API snapshot. Canonical local copies live in the project tree
   re-arms the ~9 s auto-advance from that tap (the clock strip keeps
   the open-the-app tap; the card is advance-only). No new binary
   assets. Publish with tag `v1.3`.
+- v1.4 (versionCode 5) was built locally and delivered as
+  `LMU-Scheduler-v1.4.apk`. Changes — the data-horizon fix:
+  racecontrol.gg's homepage only ever lists the remainder of the
+  current UTC day, so every series' starts stop at the UTC day
+  boundary and the apps bled out every JST morning (by 08:44 on
+  2026-12-03 two Gold series had no starts left; the new slate only
+  exists from 00:00 UTC = 09:00 JST). (1) A WorkManager one-time
+  chain now fires just after each UTC midnight (00:05 UTC) and
+  re-arms itself before fetching; the 6 h periodic stays as backstop.
+  (2) The on-open refresh was fixed: the >3 h stale check moved from
+  onCreate to onResume (a resumed app never reran it), a background
+  fetch landing under a resumed app now re-renders, and the refresh
+  observer watches the exact work request by id instead of the
+  unique-work list (a previous run's SUCCEEDED WorkInfo could fake a
+  completion, and retry backoff never surfaced a terminal state).
+  (3) Honest empty state: a dried-up daily series now reads "No more
+  starts in today's published schedule · new slate at HH:MM" (next
+  UTC midnight, local time) on the cards and the widget slides;
+  hand-seeded Specials keep the plain wording. No new binary assets.
+  Publish with tag `v1.4`.
+- **Windows v1.1** (`LMU-Scheduler-Windows-v1.1.exe`) ships as an
+  extra asset attached to the **v1.4** release (same pattern as
+  v1.0 on v1.3). Changes — the Windows twin of the data-horizon fix:
+  a boundary timer refreshes just after each UTC midnight (00:05 UTC)
+  alongside the ~6 h cadence, and the panel cards + desktop-pinned
+  card show the same honest empty state ("No more starts in today's
+  published schedule · new slate at HH:MM"; the pinned card shortens
+  it to two lines). `appVersion` in `windows/updater.go` is `1.1`;
+  the embedded version resource is 1.1.0.0.
