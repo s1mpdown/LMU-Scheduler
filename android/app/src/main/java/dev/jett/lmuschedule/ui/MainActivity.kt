@@ -377,8 +377,9 @@ class MainActivity : FragmentActivity() {
         styleTabs(pager.currentItem)
     }
 
-    /** Selected RESULTS pill = the gold badge treatment, like the
-     *  selected chips elsewhere in the app; idle = plain chip. */
+    /** Selected RESULTS button (in the profile card since v1.6) =
+     *  the gold badge treatment, like the selected chips elsewhere
+     *  in the app; idle = plain chip. */
     private fun styleResultsButton() {
         resultsButton.background = ContextCompat.getDrawable(
             this, if (showingResults) R.drawable.bg_badge_sr else R.drawable.bg_chip

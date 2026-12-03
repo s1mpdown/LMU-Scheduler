@@ -33,7 +33,7 @@
             android:layout_gravity="center"
             android:gravity="center"
             android:padding="32dp"
-            android:text="No results here yet.\nAdd a finish with the + button."
+            android:text="No event history here yet.\nAdd a finish with the + button."
             android:textColor="@color/text_muted"
             android:textSize="15sp" />
 
@@ -48,7 +48,7 @@
             android:paddingTop="13dp"
             android:paddingRight="22dp"
             android:paddingBottom="13dp"
-            android:text="+ ADD RESULT"
+            android:text="+ ADD EVENT"
             android:textColor="#0B0D10"
             android:textSize="14sp"
             android:textStyle="bold" />

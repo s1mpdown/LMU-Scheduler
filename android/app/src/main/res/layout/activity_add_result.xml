@@ -13,7 +13,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Add result"
+            android:text="Add event"
             android:textColor="@color/text_primary"
             android:textSize="22sp"
             android:textStyle="bold" />
@@ -322,7 +322,7 @@
             android:gravity="center"
             android:paddingTop="14dp"
             android:paddingBottom="14dp"
-            android:text="SAVE RESULT"
+            android:text="SAVE EVENT"
             android:textColor="#0B0D10"
             android:textSize="15sp"
             android:textStyle="bold" />

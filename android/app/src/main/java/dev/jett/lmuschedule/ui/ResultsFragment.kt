@@ -146,7 +146,7 @@ class ResultsFragment : Fragment() {
 
     private fun confirmDelete(entry: ResultEntry) {
         AlertDialog.Builder(requireContext())
-            .setTitle("Delete this result?")
+            .setTitle("Delete this event?")
             .setMessage(entry.eventName)
             .setPositiveButton("Delete") { _, _ ->
                 ResultsStore.delete(requireContext(), entry.id)

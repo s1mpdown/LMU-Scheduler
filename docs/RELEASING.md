@@ -189,3 +189,24 @@ the API snapshot. Canonical local copies live in the project tree
   deliberately stay as they are — it draws into fixed rectangles
   sized for the current faces. `appVersion` in `windows/updater.go`
   is `1.2`; the embedded version resource is 1.2.0.0.
+- v1.6 (versionCode 7) was built locally and delivered as
+  `LMU-Scheduler-v1.6.apk`. Changes — ONE layout move plus its
+  label: the Results button leaves its standalone centred pill
+  row under the profile card (v1.5) and moves INSIDE the profile
+  header card, stacked over EDIT in the card's right-hand cluster
+  (Ari's annotated screenshot verdict: inside the card is the
+  cleaner look). Both buttons share the cluster width and keep
+  48dp touch targets and the chip styling; the button still takes
+  the gold treatment while its page is showing, and its toggle
+  behaviour is unchanged (page over the pager, tier + scroll
+  restored on return). The name/badges group is now weighted, so
+  the name ellipsises rather than squeezing the cluster on narrow
+  phones. The header is one row shorter overall. The button is
+  also RENAMED: "results" alone was ambiguous, so it reads EVENT
+  HISTORY (LMU's own term for the page), set on two lines to keep
+  the cluster narrow; the matching user-facing wording follows —
+  empty state "No event history here yet", "+ ADD EVENT", the add
+  form's "Add event" / "SAVE EVENT", and "Delete this event?".
+  Internal code names (ResultsFragment, ResultsStore, …) are
+  unchanged. No other changes; no Windows build this round.
+  Publish with tag `v1.6`.
