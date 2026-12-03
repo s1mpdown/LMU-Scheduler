@@ -28,8 +28,9 @@ func TestLayoutKeyOf(t *testing.T) {
 // TestComposeSplitImage renders the split from synthetic sources and
 // checks the three regions: car on the left, dark panel on the
 // right, white slash on the boundary, layout art visible right of
-// the slash. The synthetic layout is a code-test fixture only — no
-// track art ships in v1.3 (see tracklayout.go).
+// the slash. The synthetic layout is a code-test fixture only.
+// (Real layout art ships since v1.4 for Silverstone and Daytona —
+// see TestLayoutRegistration in tracker_test.go.)
 func TestComposeSplitImage(t *testing.T) {
 	car := image.NewRGBA(image.Rect(0, 0, 200, 100))
 	red := color.RGBA{0xC0, 0x20, 0x20, 0xFF}
@@ -81,11 +82,12 @@ func TestComposeSplitImage(t *testing.T) {
 	if !found {
 		t.Error("no layout pixels found right of the slash")
 	}
-	// No layout ships in v1.3: every real track must miss, so cards
-	// fall back to the full photo.
-	for _, tr := range []string{"Sebring", "Fuji Wec 2023", "Silverstone (WEC)"} {
+	// Tracks with no bundled layout still miss, so their cards fall
+	// back to the full photo. (Silverstone/Daytona resolve since
+	// v1.4 — tracker_test.go.)
+	for _, tr := range []string{"Sebring", "Fuji Wec 2023", "Paul Ricard 2025"} {
 		if img := layoutImage(tr); img != nil {
-			t.Errorf("layoutImage(%q) = non-nil, want nil in v1.3", tr)
+			t.Errorf("layoutImage(%q) = non-nil, want nil (no layout bundled)", tr)
 		}
 	}
 }

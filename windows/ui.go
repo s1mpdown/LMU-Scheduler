@@ -176,11 +176,23 @@ const (
 	panelH = 720
 	cardW  = panelW - 32 // root layout side margins
 	photoH = 150
+
+	// Height of the Special card's tracker strip (v1.4).
+	trackerStripH = 120
 )
 
 type cardHead struct {
 	race Race
 	next *walk.Label
+
+	// The Special card's tracker strip (v1.4): refreshed once a
+	// second from updateCardTimes; the bitmap is owned here and
+	// disposed on swap/rebuild.
+	trackerView *walk.ImageView
+	hasTracker  bool
+	trackerBmp  *walk.Bitmap
+	stripW      int
+	stripH      int
 }
 
 func (a *App) buildPanel() error {
@@ -348,6 +360,11 @@ func (a *App) signature(nowMs int64) string {
 }
 
 func (a *App) rebuildCards() {
+	for _, ch := range a.cardHeads {
+		if ch.trackerBmp != nil {
+			ch.trackerBmp.Dispose()
+		}
+	}
 	children := a.cardsHost.Children()
 	for i := children.Len() - 1; i >= 0; i-- {
 		children.At(i).Dispose()
@@ -389,6 +406,30 @@ func (a *App) buildCard(race Race, photoFile string, dpiScale int) {
 	}
 	rainbowStrip(card)
 
+	head := cardHead{race: race, next: nil} // next is wired below
+
+	// v1.4: the Special Event tracker strip — only on a Special
+	// card whose track has a bundled outline and which has an
+	// anchor start to lap against (mirrors the Android app card).
+	if race.Tier == tierSpecial {
+		if loadOutline(race.Track) != nil {
+			if _, ok := trackerAnchor(race, nowMillis()); ok {
+				tv, _ := walk.NewImageView(card)
+				tv.SetMode(walk.ImageViewModeStretch)
+				tv.SetMinMaxSize(walk.Size{Width: cardW, Height: trackerStripH},
+					walk.Size{Width: cardW, Height: trackerStripH})
+				head.trackerView = tv
+				head.hasTracker = true
+				head.stripW = cardW * dpiScale
+				head.stripH = trackerStripH * dpiScale
+				if fb := trackerFrameBitmap(race, head.stripW, head.stripH, nowMillis()); fb != nil {
+					_ = tv.SetImage(fb)
+					head.trackerBmp = fb
+				}
+			}
+		}
+	}
+
 	body, _ := walk.NewComposite(card)
 	body.SetBackground(brushSurface)
 	body.SetLayout(vbox(mg(14, 12, 14, 12), 0))
@@ -422,14 +463,18 @@ func (a *App) buildCard(race Race, photoFile string, dpiScale int) {
 	}
 	label(body, slotsText, fontSmall, colMuted)
 
-	a.cardHeads = append(a.cardHeads, cardHead{race: race, next: next})
+	head.next = next
+	a.cardHeads = append(a.cardHeads, head)
 }
 
 // updateCardTimes refreshes only the headline line of each visible
 // card — called every second; the list itself is rebuilt only when a
-// start boundary flips the order (see App.onTick).
+// start boundary flips the order (see App.onTick). The Special
+// card's tracker strip also re-renders here (once a second — the
+// panel's stepped rate; the pinned card animates smoothly).
 func (a *App) updateCardTimes(nowMs int64) {
-	for _, ch := range a.cardHeads {
+	for i := range a.cardHeads {
+		ch := &a.cardHeads[i]
 		if head, ok := ch.race.EnterableStart(nowMs); ok {
 			ch.next.SetText("Next · " + dayTime(head) + " · " + untilPrecise(head, nowMs))
 			ch.next.SetTextColor(colText)
@@ -442,6 +487,15 @@ func (a *App) updateCardTimes(nowMs int64) {
 			// slate lands — never a bare "no data".
 			ch.next.SetText(noMoreStartsText(nowMs))
 			ch.next.SetTextColor(colMuted)
+		}
+		if ch.hasTracker && ch.trackerView != nil {
+			if bmp := trackerFrameBitmap(ch.race, ch.stripW, ch.stripH, nowMs); bmp != nil {
+				_ = ch.trackerView.SetImage(bmp)
+				if ch.trackerBmp != nil {
+					ch.trackerBmp.Dispose()
+				}
+				ch.trackerBmp = bmp
+			}
 		}
 	}
 }

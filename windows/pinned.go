@@ -27,6 +27,15 @@ package main
 // (position persists across restarts). If a future Windows build
 // routes desktop clicks differently, the card degrades to
 // display-only; nothing else changes.
+//
+// v1.4: when a Special event can be tracked (bundled outline +
+// anchor — the Silverstone 6H), the loop gains a SPECIAL slide
+// carrying the tracker: the zoomed "| ∆ |" follow-window, animated
+// SMOOTHLY — this window owns its pixels, so a ~10 fps invalidation
+// loop (App.pinAnimLoop) runs while the slide is up and the race is
+// not finished, each repaint recomputing the marker from the wall
+// clock. Same lifecycle as the phone widget: it drives from the
+// countdown through the race window and parks at the finish.
 
 import (
 	"strings"
@@ -44,6 +53,16 @@ const (
 )
 
 var pinTiers = []string{"Bronze", "Silver", "Gold"}
+
+// pinSlides: the pinned loop — the three tiers, plus the Special
+// slide while a Special event can be tracked.
+func pinSlides(a *App) []string {
+	slides := []string{"Bronze", "Silver", "Gold"}
+	if specialTrackerRace(a.sched, nowMillis()) != nil {
+		slides = append(slides, tierSpecial)
+	}
+	return slides
+}
 
 var (
 	fontPinClock  *walk.Font
@@ -177,12 +196,22 @@ type pinnedCard struct {
 	hwnd win.HWND
 
 	slide     int
+	slides    []string
 	slideSince time.Time
 	race      *Race
 	head      int64
 	hasHead   bool
 	photoFile string
 	bmp       *walk.Bitmap
+
+	// The Special slide's tracker (v1.4): the race being tracked
+	// and its cached frame (re-rendered whenever the phase moves).
+	specialRace   *Race
+	specialAnchor int64
+	trackBmp      *walk.Bitmap
+	trackPhase    float64
+	trackW        int
+	trackH        int
 
 	dragging   bool
 	moved      bool
@@ -263,11 +292,66 @@ func (a *App) unpin() {
 	if a.pin == nil {
 		return
 	}
+	if a.pin.trackBmp != nil {
+		a.pin.trackBmp.Dispose()
+		a.pin.trackBmp = nil
+	}
 	a.pin.dlg.Dispose()
 	a.pin = nil
+	a.updatePinAnim()
 	a.settings.Pinned = false
 	saveSettings(a.settings)
 	a.refreshPinAction()
+}
+
+// updatePinAnim maintains the flag the ~10 fps animation loop
+// (main.go) watches: the fast loop runs only while the pinned card
+// is showing the Special slide and the tracked race has not
+// finished — the tracker is parked after the finish, so a static
+// per-second repaint is all it needs.
+func (a *App) updatePinAnim() {
+	active := false
+	if a.pin != nil && a.pin.specialRace != nil {
+		if st, _, ok := trackerStateOf(*a.pin.specialRace, nowMillis()); ok && st != trackerFinished {
+			active = true
+		}
+	}
+	a.pinAnimFast.Store(active)
+}
+
+// trackerBitmap renders (and caches) the Special slide's tracker
+// frame at the pinned card's render size. The cache key is the lap
+// phase at ~0.1 s resolution: at the animation loop's 10 fps the
+// frame re-renders every call, and the per-second tick reuses it
+// when nothing has moved.
+func (pc *pinnedCard) trackerBitmap() *walk.Bitmap {
+	if pc.specialRace == nil {
+		return nil
+	}
+	o := loadOutline(pc.specialRace.Track)
+	if o == nil {
+		return nil
+	}
+	scale := pc.app.mw.DPI() / 96
+	if scale < 1 {
+		scale = 1
+	}
+	w, h := pinW*scale, pinH*scale
+	phase := trackerPhase(*pc.specialRace, o, nowMillis())
+	if pc.trackBmp != nil && pc.trackW == w && pc.trackH == h &&
+		phase-pc.trackPhase < 0.001 && pc.trackPhase-phase < 0.001 {
+		return pc.trackBmp
+	}
+	img := renderTrackerImage(o, phase, w, h, true)
+	bmp, err := walk.NewBitmapFromImage(img)
+	if err != nil {
+		return pc.trackBmp
+	}
+	if pc.trackBmp != nil {
+		pc.trackBmp.Dispose()
+	}
+	pc.trackBmp, pc.trackPhase, pc.trackW, pc.trackH = bmp, phase, w, h
+	return bmp
 }
 
 func (a *App) togglePin() {
@@ -301,19 +385,45 @@ func (a *App) pinTick(now time.Time) {
 		return
 	}
 	if now.Sub(pc.slideSince) >= 9*time.Second {
-		pc.slide = (pc.slide + 1) % len(pinTiers)
+		pc.slide = (pc.slide + 1) % len(pinSlides(a))
 		pc.slideSince = now
 		pc.refreshSlide()
 	}
+	a.updatePinAnim()
 	pc.view.Invalidate()
 }
 
 // refreshSlide picks the slide's race (the tier's nearest enterable
 // start) and its photo, honouring the title-first photo law and the
-// neighbour-avoidance rule against the previous slide's photo.
+// neighbour-avoidance rule against the previous slide's photo. The
+// Special slide instead resolves the tracked event and its anchor;
+// its background is the tracker frame, drawn in paint.
 func (pc *pinnedCard) refreshSlide() {
-	tier := pinTiers[pc.slide]
+	pc.slides = pinSlides(pc.app)
+	if pc.slide >= len(pc.slides) {
+		pc.slide = 0
+	}
+	tier := pc.slides[pc.slide]
 	now := nowMillis()
+
+	if tier == tierSpecial {
+		r := specialTrackerRace(pc.app.sched, now)
+		pc.race = r
+		pc.specialRace = r
+		pc.hasHead = false
+		if r != nil {
+			pc.specialAnchor, _ = trackerAnchor(*r, now)
+			pc.head = pc.specialAnchor
+			pc.hasHead = true
+		}
+		pc.app.updatePinAnim()
+		if pc.view != nil {
+			pc.view.Invalidate()
+		}
+		return
+	}
+	pc.specialRace = nil
+
 	races := pc.app.sched.RacesForTier(tier)
 	var best *Race
 	var bestHead int64
@@ -344,7 +454,7 @@ func (pc *pinnedCard) refreshSlide() {
 }
 
 func (pc *pinnedCard) advance() {
-	pc.slide = (pc.slide + 1) % len(pinTiers)
+	pc.slide = (pc.slide + 1) % len(pinSlides(pc.app))
 	pc.slideSince = time.Now()
 	pc.refreshSlide()
 }
@@ -403,7 +513,14 @@ func (pc *pinnedCard) wireInput() {
 // countdown (recomputed from the clock on every repaint, so the
 // per-second tick is just an Invalidate).
 func (pc *pinnedCard) paint(canvas *walk.Canvas, bounds walk.Rectangle) error {
-	if pc.bmp != nil {
+	if pc.specialRace != nil {
+		// The Special slide's background IS the tracker frame.
+		if tb := pc.trackerBitmap(); tb != nil {
+			_ = canvas.DrawImageStretched(tb, bounds)
+		} else {
+			_ = canvas.FillRectangle(brushBg, bounds)
+		}
+	} else if pc.bmp != nil {
 		_ = canvas.DrawImageStretched(pc.bmp, bounds)
 	} else {
 		_ = canvas.FillRectangle(brushBg, bounds)
@@ -430,7 +547,11 @@ func (pc *pinnedCard) paint(canvas *walk.Canvas, bounds walk.Rectangle) error {
 		walk.Rectangle{X: 20, Y: 50, Width: 220, Height: 16}, single)
 
 	// Tier chip + loop position dots, top-right.
-	tier := pinTiers[pc.slide]
+	slides := pc.slides
+	if len(slides) == 0 {
+		slides = pinTiers
+	}
+	tier := slides[pc.slide%len(slides)]
 	chipX := pinW - 116
 	_ = canvas.FillRectangle(brushSurface2,
 		walk.Rectangle{X: chipX, Y: 14, Width: 98, Height: 24})
@@ -438,7 +559,7 @@ func (pc *pinnedCard) paint(canvas *walk.Canvas, bounds walk.Rectangle) error {
 		walk.Rectangle{X: chipX, Y: 14, Width: 98, Height: 24},
 		walk.TextCenter|walk.TextVCenter|walk.TextSingleLine)
 	dots := ""
-	for i := range pinTiers {
+	for i := range slides {
 		if i == pc.slide {
 			dots += "● "
 		} else {
@@ -450,7 +571,34 @@ func (pc *pinnedCard) paint(canvas *walk.Canvas, bounds walk.Rectangle) error {
 		walk.TextCenter|walk.TextSingleLine)
 
 	// Race block.
-	if pc.race != nil {
+	if pc.specialRace != nil {
+		r := pc.specialRace
+		_ = canvas.DrawText(r.Series, fontPinSeries, colText,
+			walk.Rectangle{X: 18, Y: 136, Width: pinW - 36, Height: 26}, single)
+		_ = canvas.DrawText(r.Track, fontPinTrack, colMuted,
+			walk.Rectangle{X: 18, Y: 164, Width: pinW - 36, Height: 20}, single)
+		nowMs := now.UnixMilli()
+		end := r.endOf(pc.specialAnchor)
+		if st, _, ok := trackerStateOf(*r, nowMs); ok {
+			switch st {
+			case trackerLive:
+				_ = canvas.DrawText("Ends "+dayTime(end), fontPinTrack, colText,
+					walk.Rectangle{X: 18, Y: 194, Width: pinW - 36, Height: 20}, single)
+				_ = canvas.DrawText(untilPrecise(end, nowMs), fontPinCount, colText,
+					walk.Rectangle{X: 18, Y: 214, Width: pinW - 36, Height: 26}, single)
+			case trackerFinished:
+				_ = canvas.DrawText("Started "+dayTime(pc.specialAnchor), fontPinTrack, colText,
+					walk.Rectangle{X: 18, Y: 194, Width: pinW - 36, Height: 20}, single)
+				_ = canvas.DrawText("Finished", fontPinCount, colText,
+					walk.Rectangle{X: 18, Y: 214, Width: pinW - 36, Height: 26}, single)
+			default: // countdown
+				_ = canvas.DrawText("Starts "+dayTime(pc.specialAnchor), fontPinTrack, colText,
+					walk.Rectangle{X: 18, Y: 194, Width: pinW - 36, Height: 20}, single)
+				_ = canvas.DrawText(untilPrecise(pc.specialAnchor, nowMs), fontPinCount, colText,
+					walk.Rectangle{X: 18, Y: 214, Width: pinW - 36, Height: 26}, single)
+			}
+		}
+	} else if pc.race != nil {
 		_ = canvas.DrawText(pc.race.Series, fontPinSeries, colText,
 			walk.Rectangle{X: 18, Y: 136, Width: pinW - 36, Height: 26}, single)
 		_ = canvas.DrawText(pc.race.Track, fontPinTrack, colMuted,

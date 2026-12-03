@@ -18,6 +18,15 @@
         android:layout_height="3dp"
         android:background="@drawable/rainbow_gradient" />
 
+    <!-- v1.8: the Special Event tracker strip — visible only on a
+         Special card whose track has a bundled outline. -->
+    <dev.jett.lmuschedule.ui.TrackerView
+        android:id="@+id/card_tracker"
+        android:layout_width="match_parent"
+        android:layout_height="132dp"
+        android:contentDescription="Live tracker"
+        android:visibility="gone" />
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

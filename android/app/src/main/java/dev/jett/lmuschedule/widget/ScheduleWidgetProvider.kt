@@ -14,9 +14,14 @@ import androidx.core.content.ContextCompat
 import dev.jett.lmuschedule.R
 import dev.jett.lmuschedule.data.ScheduleRepository
 import dev.jett.lmuschedule.model.Race
+import dev.jett.lmuschedule.model.Schedule
 import dev.jett.lmuschedule.ui.MainActivity
 import dev.jett.lmuschedule.util.ClassImage
 import dev.jett.lmuschedule.util.TimeFmt
+import dev.jett.lmuschedule.util.TrackOutlines
+import dev.jett.lmuschedule.util.Tracker
+import dev.jett.lmuschedule.util.TrackerRender
+import dev.jett.lmuschedule.util.TrackerState
 
 /**
  * 4x2 home-screen widget — v1.2 redesign (Ari's verdict on v1.1: "widget
@@ -30,11 +35,13 @@ import dev.jett.lmuschedule.util.TimeFmt
  *  - The widget LOOPS through tiers: next Bronze race → next Silver →
  *    next Gold → repeat, ~9 s per slide. The local clock (a system
  *    TextClock) is pinned and never part of the rotation.
- *  - Each slide is ALWAYS a countdown to that tier's next FUTURE start.
- *    The widget never shows a live/stopwatch state (Ari's rule): the
- *    moment a start passes, the tier's slot advances to the following
- *    race in the same tier. No LIVE badge, no ELAPSED/LEFT here — the
- *    in-app cards keep the live behaviour, the widget does not.
+ *  - Each tier slide is ALWAYS a countdown to that tier's next FUTURE
+ *    start. The widget never shows a live/stopwatch state for the
+ *    daily tiers (Ari's rule): the moment a start passes, the tier's
+ *    slot advances to the following race in the same tier. No LIVE
+ *    badge, no ELAPSED/LEFT here — the in-app cards keep the live
+ *    behaviour, the widget does not. (The v1.8 Special slide below is
+ *    the one designed exception: it is a tracker, not a stopwatch.)
  *  - Rotation engine: a self-rescheduling alarm chain. Every render
  *    arms the next tick (~9 s while the screen is interactive, 60 s
  *    while it is off, via setAndAllowWhileIdle — no exact-alarm
@@ -55,6 +62,24 @@ import dev.jett.lmuschedule.util.TimeFmt
  *    replaced, never doubled (no advance-a-second-later surprise).
  *    The pinned CLOCK strip keeps the open-the-app tap; the card
  *    itself is advance-only.
+ *  - v1.8 SPECIAL slide: when a Special event with a bundled track
+ *    outline exists, the loop gains a fourth slide (Bronze → Silver →
+ *    Gold → Special) carrying the TRACKER: a zoomed follow-window on
+ *    the circuit ("| ∆ |" — the heading triangle pinned centre-frame,
+ *    a hand's breadth of track either side, the full circuit never
+ *    shown). Rendering is stepped, as RemoteViews demands: each tick
+ *    re-renders the frame from the wall clock, so the marker is
+ *    always at the true point of its real-time lap (2:01 for
+ *    Silverstone). While the Special slide is on screen the chain
+ *    tightens to ~3 s ticks (screen-on only; the slide still gets
+ *    its full ~9 s — the extra ticks re-render WITHOUT advancing,
+ *    gated on the slide's age). Lifecycle: before the race the
+ *    tracker runs under the countdown; during the race window it
+ *    keeps driving until the race is over; after the end it parks
+ *    (marker at start/finish, FINISHED) and the slide drops out of
+ *    the loop once a data refresh has landed since the finish. The
+ *    tracker is ambient — Ari's pace around his own outline, never
+ *    live telemetry.
  */
 class ScheduleWidgetProvider : AppWidgetProvider() {
 
@@ -68,15 +93,22 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
-        // ACTION_ROTATE is the alarm chain's tick; ACTION_ADVANCE is a
-        // tap on the card. Both do the same thing: advance one slide,
-        // re-render now, and re-arm the chain from this moment.
+        // ACTION_ROTATE is the alarm chain's tick (advances only when
+        // the current slide has had its ~9 s — the tightened tracker
+        // ticks re-render in place); ACTION_ADVANCE is a tap on the
+        // card and always advances immediately.
         if (intent.action == ACTION_ROTATE || intent.action == ACTION_ADVANCE) {
             val mgr = AppWidgetManager.getInstance(context)
             val ids = mgr.getAppWidgetIds(
                 ComponentName(context, ScheduleWidgetProvider::class.java)
             )
-            if (ids.isNotEmpty()) renderAll(context, mgr, ids, advance = true)
+            if (ids.isNotEmpty()) {
+                renderAll(
+                    context, mgr, ids,
+                    advance = intent.action == ACTION_ROTATE,
+                    forceAdvance = intent.action == ACTION_ADVANCE
+                )
+            }
         }
     }
 
@@ -96,10 +128,19 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
 
         private const val PREFS = "widget_state"
         private const val KEY_SLIDE = "slide_index"
+        private const val KEY_SLIDE_SINCE = "slide_since_ms"
+        private const val KEY_FINISHED_GEN = "special_finished_gen"
         private const val ROTATE_MS = 9_000L
+        private const val TRACKER_TICK_MS = 3_000L
         private const val ROTATE_SLOW_MS = 60_000L
 
-        /** The loop, in order. Specials are not part of the widget loop. */
+        /** Tracker frame size for the widget background (3:2, RGB_565
+         *  on the wire — small enough for the RemoteViews parcel). */
+        private const val TRACKER_W = 512
+        private const val TRACKER_H = 341
+
+        /** The loop's fixed part, in order. The Special slide is
+         *  appended by computeSlides when a tracked Special exists. */
         private val LOOP_TIERS = listOf("Bronze", "Silver", "Gold")
 
         /** Safe to call from any thread (used by RefreshWorker). */
@@ -115,8 +156,13 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             }
         }
 
-        /** One tier's slide: its next race with a FUTURE start, if any. */
-        private data class Slide(val tier: String, val race: Race?, val startMs: Long?)
+        /** One slide: a tier's next race, or the tracked Special. */
+        private data class Slide(
+            val tier: String,
+            val race: Race?,
+            val startMs: Long?,
+            val special: Boolean = false
+        )
 
         private fun computeSlides(context: Context, now: Long): List<Slide> {
             // Guarded: corrupt cache or parse trouble must degrade to
@@ -126,7 +172,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             } catch (t: Throwable) {
                 null
             }
-            return LOOP_TIERS.map { tier ->
+            val slides = LOOP_TIERS.map { tier ->
                 val best = schedule?.racesForTier(tier)?.mapNotNull { r ->
                     // nextStart is strictly future: a race that has
                     // started is skipped for its NEXT occurrence, and a
@@ -135,13 +181,58 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 }?.minByOrNull { it.second }
                 Slide(tier, best?.first, best?.second)
             }
+            val special = schedule?.let { computeSpecialSlide(context, it, now) }
+            return if (special != null) slides + special else slides
+        }
+
+        /**
+         * The Special slide, when a Special event can be tracked:
+         * its track has a bundled outline and it has an anchor start.
+         * A finished event keeps its slide — parked, reading
+         * FINISHED — until a schedule refresh lands (a newer
+         * generatedAtMs than the data that first saw the finish);
+         * then it drops out of the loop like any past event.
+         */
+        private fun computeSpecialSlide(
+            context: Context,
+            schedule: Schedule,
+            now: Long
+        ): Slide? {
+            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            for (race in schedule.specials) {
+                val outline = try {
+                    TrackOutlines.load(context, race.track)
+                } catch (t: Throwable) {
+                    null
+                } ?: continue
+                val anchor = Tracker.anchorStart(race, now) ?: continue
+                val state = Tracker.state(race, now) ?: continue
+                if (state == TrackerState.FINISHED) {
+                    val seenGen = prefs.getLong(KEY_FINISHED_GEN, -1L)
+                    if (seenGen < 0L) {
+                        prefs.edit()
+                            .putLong(KEY_FINISHED_GEN, schedule.generatedAtMs)
+                            .apply()
+                    } else if (schedule.generatedAtMs > seenGen) {
+                        // A refresh has landed since the finish:
+                        // the event leaves the loop.
+                        prefs.edit().remove(KEY_FINISHED_GEN).apply()
+                        continue
+                    }
+                } else if (prefs.contains(KEY_FINISHED_GEN)) {
+                    prefs.edit().remove(KEY_FINISHED_GEN).apply()
+                }
+                return Slide(Schedule.TIER_SPECIAL, race, anchor, special = true)
+            }
+            return null
         }
 
         private fun renderAll(
             context: Context,
             mgr: AppWidgetManager,
             ids: IntArray,
-            advance: Boolean
+            advance: Boolean,
+            forceAdvance: Boolean = false
         ) {
             val now = System.currentTimeMillis()
             val slides = try {
@@ -151,9 +242,23 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             }
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             var index = prefs.getInt(KEY_SLIDE, 0)
-            if (advance) index += 1
+            var since = prefs.getLong(KEY_SLIDE_SINCE, 0L)
+            if (forceAdvance) {
+                index += 1
+                since = now
+            } else if (advance && now - since >= ROTATE_MS) {
+                // A plain tick advances only once the slide has had
+                // its ~9 s; the tightened tracker ticks (3 s) fall
+                // short of that and just re-render in place.
+                index += 1
+                since = now
+            }
+            if (since == 0L) since = now
             index = Math.floorMod(index, slides.size)
-            prefs.edit().putInt(KEY_SLIDE, index).apply()
+            prefs.edit()
+                .putInt(KEY_SLIDE, index)
+                .putLong(KEY_SLIDE_SINCE, since)
+                .apply()
 
             for (id in ids) {
                 try {
@@ -167,7 +272,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 }
             }
             try {
-                scheduleRotate(context)
+                scheduleRotate(context, slides[index].special)
             } catch (t: Throwable) {
                 // The 30-minute updatePeriodMillis backstop still runs.
             }
@@ -223,6 +328,9 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
 
             val race = slide.race
             val start = slide.startMs
+            if (slide.special && race != null && start != null) {
+                return buildSpecialViews(context, views, race, start, now, rt)
+            }
             if (race == null || start == null) {
                 // Honest empty state (v1.4): this tier's published
                 // starts have run out for the current UTC day — say
@@ -254,6 +362,76 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             return views
         }
 
+        /**
+         * The Special slide: the tracker frame as the background
+         * (rendered fresh from the wall clock at every refresh), the
+         * event's name/track over it, and a state line — countdown
+         * before the race, countdown to the end during it, FINISHED
+         * (parked) after.
+         */
+        private fun buildSpecialViews(
+            context: Context,
+            views: RemoteViews,
+            race: Race,
+            anchor: Long,
+            now: Long,
+            rt: Long
+        ): RemoteViews {
+            val outline = try {
+                TrackOutlines.load(context, race.track)
+            } catch (t: Throwable) {
+                null
+            }
+            val bmp = outline?.let {
+                try {
+                    TrackerRender.renderBitmap(
+                        it, Tracker.phase(race, it, now), TRACKER_W, TRACKER_H
+                    )
+                } catch (t: Throwable) {
+                    null
+                }
+            }
+            if (bmp != null) {
+                views.setImageViewBitmap(R.id.widget_bg, bmp)
+            } else {
+                views.setImageViewResource(R.id.widget_bg, ClassImage.forWidgetBg(race))
+            }
+            views.setTextViewText(R.id.widget_series, race.series)
+            views.setTextViewText(R.id.widget_track, race.track)
+            val end = race.endOf(anchor)
+            when (Tracker.state(race, now)) {
+                TrackerState.LIVE -> {
+                    views.setTextViewText(
+                        R.id.widget_startinfo, "Started ${TimeFmt.dayTime(anchor)}"
+                    )
+                    views.setTextViewText(R.id.widget_state_label, "ENDS IN")
+                    views.setChronometer(
+                        R.id.widget_chrono_main, rt + (end - now), null, true
+                    )
+                    views.setChronometerCountDown(R.id.widget_chrono_main, true)
+                }
+                TrackerState.FINISHED -> {
+                    views.setTextViewText(
+                        R.id.widget_startinfo, "Started ${TimeFmt.dayTime(anchor)}"
+                    )
+                    views.setTextViewText(R.id.widget_state_label, "FINISHED")
+                    views.setChronometer(R.id.widget_chrono_main, rt, null, false)
+                    views.setTextViewText(R.id.widget_chrono_main, "0:00")
+                }
+                else -> { // COUNTDOWN (and the impossible null)
+                    views.setTextViewText(
+                        R.id.widget_startinfo, "Starts ${TimeFmt.dayTime(anchor)}"
+                    )
+                    views.setTextViewText(R.id.widget_state_label, "STARTS IN")
+                    views.setChronometer(
+                        R.id.widget_chrono_main, rt + (anchor - now), null, true
+                    )
+                    views.setChronometerCountDown(R.id.widget_chrono_main, true)
+                }
+            }
+            return views
+        }
+
         private fun rotateIntent(context: Context): PendingIntent {
             val intent = Intent(context, ScheduleWidgetProvider::class.java)
                 .setAction(ACTION_ROTATE)
@@ -275,16 +453,23 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
 
         /**
          * Arm the next rotation tick. ~9 s while the screen is
-         * interactive; 60 s while it is off (the loop is invisible then,
-         * so it idles slowly and self-corrects within a minute of the
-         * screen coming back). Inexact + allow-while-idle: no
+         * interactive — tightened to ~3 s while the Special slide is
+         * showing, so its tracker steps at a livelier cadence (the
+         * slide-age gate in renderAll keeps the slide itself at
+         * ~9 s); 60 s while the screen is off (the loop is invisible
+         * then, so it idles slowly and self-corrects within a minute
+         * of the screen coming back). Inexact + allow-while-idle: no
          * exact-alarm permission needed, and Doze may defer a tick —
          * the next one re-renders from fresh local data anyway.
          */
-        private fun scheduleRotate(context: Context) {
+        private fun scheduleRotate(context: Context, currentIsSpecial: Boolean) {
             val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
             val pm = context.getSystemService(Context.POWER_SERVICE) as PowerManager
-            val delay = if (pm.isInteractive) ROTATE_MS else ROTATE_SLOW_MS
+            val delay = when {
+                !pm.isInteractive -> ROTATE_SLOW_MS
+                currentIsSpecial -> TRACKER_TICK_MS
+                else -> ROTATE_MS
+            }
             am.setAndAllowWhileIdle(
                 AlarmManager.RTC_WAKEUP,
                 System.currentTimeMillis() + delay,

@@ -15,7 +15,9 @@ track on the same releases (see `docs/RELEASING.md`).
   `WS_EX_TOPMOST`, no overlay behaviour, no hooks. Close or
   minimise tucks it back into the tray; **Quit** (tray menu) exits.
 - **Pin to desktop** (tray menu) renders the looping
-  Bronze→Silver→Gold card onto the wallpaper layer: the window is
+  Bronze→Silver→Gold card onto the wallpaper layer (plus a
+  SPECIAL slide while a Special Event can be tracked — the
+  Silverstone 6H shows the animated tracker there): the window is
   reparented into Explorer's `WorkerW` behind the desktop icons, so
   it sits at the very bottom of the z-order and can never appear
   above an app. Click advances the loop; drag moves it (position
@@ -60,14 +62,14 @@ OS, no CGo:
 cd windows
 # one-time: regenerate the icon/version/manifest resource
 go-winres simply --arch amd64 --out rsrc --icon assets/icon.png \
-  --manifest gui --product-version 1.3.0.0 --file-version 1.3.0.0 \
+  --manifest gui --product-version 1.4.0.0 --file-version 1.4.0.0 \
   --product-name "LMU Scheduler" \
   --file-description "LMU Race Schedule - Windows tray companion" \
-  --original-filename "LMU-Scheduler-Windows-v1.3.exe"
+  --original-filename "LMU-Scheduler-Windows-v1.4.exe"
 
 GOOS=windows GOARCH=amd64 CGO_ENABLED=0 \
   go build -ldflags "-H windowsgui -s -w" \
-  -o LMU-Scheduler-Windows-v1.3.exe .
+  -o LMU-Scheduler-Windows-v1.4.exe .
 ```
 
 The pure data layer (schedule model, fetcher, photo law, updater

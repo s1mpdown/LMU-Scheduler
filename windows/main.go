@@ -18,6 +18,7 @@ package main
 
 import (
 	"runtime"
+	"sync/atomic"
 	"time"
 
 	"github.com/lxn/walk"
@@ -49,6 +50,10 @@ type App struct {
 	pin        *pinnedCard
 	pinAction  *walk.Action
 	pinRetryAt time.Time
+	// pinAnimFast is set (on the UI thread, via updatePinAnim in
+	// pinned.go) while the pinned card shows the Special tracker
+	// mid-race/countdown; pinAnimLoop watches it off-thread.
+	pinAnimFast atomic.Bool
 }
 
 func main() {
@@ -110,6 +115,7 @@ func (a *App) build() error {
 		a.refreshAsync(false)
 	}
 	go a.tickerLoop()
+	go a.pinAnimLoop()
 	go a.refreshLoop()
 	go a.boundaryLoop()
 	return nil
@@ -122,6 +128,26 @@ func (a *App) tickerLoop() {
 	defer t.Stop()
 	for range t.C {
 		a.mw.Synchronize(a.onTick)
+	}
+}
+
+// pinAnimLoop: the pinned Special tracker's smooth-animation
+// driver (v1.4). While updatePinAnim's flag is set (Special slide
+// up, race not finished), invalidate the pinned view at ~10 fps;
+// every repaint recomputes the marker from the wall clock, so the
+// motion is smooth and can never drift. The flag is off in every
+// other state, so an idle app pays one atomic load per 100 ms.
+func (a *App) pinAnimLoop() {
+	t := time.NewTicker(100 * time.Millisecond)
+	defer t.Stop()
+	for range t.C {
+		if a.pinAnimFast.Load() {
+			a.mw.Synchronize(func() {
+				if a.pin != nil && a.pin.view != nil {
+					a.pin.view.Invalidate()
+				}
+			})
+		}
 	}
 }
 
@@ -206,12 +232,25 @@ func (a *App) showPanel() {
 		time.Since(time.UnixMilli(a.sched.GeneratedAtMs)) > 3*time.Hour {
 		a.refreshAsync(false)
 	}
+	// A panel tucked away by minimising is hidden while still in
+	// the iconic state (see onTick), and walk's Show() issues
+	// SW_SHOWNA — "display in current state" — so it would come
+	// back still minimised, and the next onTick would hide it
+	// again: the panel could never be reopened. Restore it out of
+	// the iconic state first — SW_RESTORE un-minimises a window
+	// and also shows + activates a hidden one. Show() afterwards
+	// keeps walk's own bookkeeping in step, and Activate() puts
+	// focus on the restored panel.
+	if panelRestoreFor(win.IsIconic(a.mw.Handle())) == panelRestoreUnminimise {
+		win.ShowWindow(a.mw.Handle(), win.SW_RESTORE)
+	}
 	a.mw.Show()
 	_ = a.mw.Activate()
 }
 
 func (a *App) quit() {
 	a.quitting = true
+	a.pinAnimFast.Store(false)
 	if a.pin != nil {
 		a.pin.dlg.Dispose()
 		a.pin = nil

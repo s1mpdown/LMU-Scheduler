@@ -14,6 +14,8 @@ import dev.jett.lmuschedule.util.ClassImage
 import dev.jett.lmuschedule.util.SplitPhoto
 import dev.jett.lmuschedule.util.TimeFmt
 import dev.jett.lmuschedule.util.TrackLayout
+import dev.jett.lmuschedule.util.TrackOutlines
+import dev.jett.lmuschedule.util.Tracker
 
 class RaceAdapter : RecyclerView.Adapter<RaceAdapter.Holder>() {
 
@@ -63,6 +65,7 @@ class RaceAdapter : RecyclerView.Adapter<RaceAdapter.Holder>() {
 
     class Holder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         private val photo: ImageView = itemView.findViewById(R.id.card_photo)
+        private val tracker: TrackerView = itemView.findViewById(R.id.card_tracker)
         private val tier: TextView = itemView.findViewById(R.id.card_tier)
         private val duration: TextView = itemView.findViewById(R.id.card_duration)
         private val series: TextView = itemView.findViewById(R.id.card_series)
@@ -88,6 +91,21 @@ class RaceAdapter : RecyclerView.Adapter<RaceAdapter.Holder>() {
                 photo.setImageBitmap(split)
             } else {
                 photo.setImageResource(photoRes)
+            }
+            // v1.8: the Special Event tracker strip — only on a
+            // Special card whose track has a bundled outline and
+            // which has an anchor start to lap against.
+            val outline = if (race.tier == Schedule.TIER_SPECIAL) {
+                TrackOutlines.load(itemView.context, race.track)
+            } else {
+                null
+            }
+            if (outline != null && Tracker.anchorStart(race, now) != null) {
+                tracker.visibility = View.VISIBLE
+                tracker.bind(race, outline)
+            } else {
+                tracker.visibility = View.GONE
+                tracker.bind(null, null)
             }
             tier.text = race.tier.uppercase()
             duration.text = "${race.durationMin} min"

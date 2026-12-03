@@ -34,6 +34,12 @@ type Race struct {
 	Tier        string // Bronze | Silver | Gold | Special
 	DurationMin int
 	StartsMs    []int64 // UTC epoch millis, ascending
+	// FeaturedStartMs is the one start that matters for a
+	// hand-seeded Special (the running the user is actually entered
+	// in), from the seed's optional featured_start_utc; 0 when the
+	// event names none. The Special tracker (tracker.go) anchors
+	// to it.
+	FeaturedStartMs int64
 }
 
 func (r *Race) endOf(startMs int64) int64 { return startMs + int64(r.DurationMin)*60_000 }
@@ -46,6 +52,24 @@ func (r *Race) NextStart(nowMs int64) (int64, bool) {
 		}
 	}
 	return 0, false
+}
+
+// LiveStart: the start of the race running right now, if any.
+func (r *Race) LiveStart(nowMs int64) (int64, bool) {
+	for _, s := range r.StartsMs {
+		if nowMs >= s && nowMs < r.endOf(s) {
+			return s, true
+		}
+	}
+	return 0, false
+}
+
+// LastStart: the most recent start of all.
+func (r *Race) LastStart() (int64, bool) {
+	if len(r.StartsMs) == 0 {
+		return 0, false
+	}
+	return r.StartsMs[len(r.StartsMs)-1], true
 }
 
 // EnterableStart: the headline start — the first start whose entry
@@ -92,11 +116,12 @@ func (s *Schedule) RacesForTier(tier string) []Race {
 // ---- JSON parsing -----------------------------------------------------------
 
 type raceJSON struct {
-	Tier       string   `json:"tier"`
-	Series     string   `json:"series"`
-	Track      string   `json:"track"`
-	DurationMin int     `json:"duration_min"`
-	StartsUTC  []string `json:"starts_utc"`
+	Tier            string   `json:"tier"`
+	Series          string   `json:"series"`
+	Track           string   `json:"track"`
+	DurationMin     int      `json:"duration_min"`
+	StartsUTC       []string `json:"starts_utc"`
+	FeaturedStartUTC string  `json:"featured_start_utc"`
 }
 
 type scheduleJSON struct {
@@ -113,12 +138,19 @@ func parseRace(o raceJSON) Race {
 		}
 	}
 	sort.Slice(starts, func(i, j int) bool { return starts[i] < starts[j] })
+	var featured int64
+	if o.FeaturedStartUTC != "" {
+		if t, err := time.Parse(time.RFC3339Nano, o.FeaturedStartUTC); err == nil {
+			featured = t.UnixMilli()
+		}
+	}
 	return Race{
-		Series:      o.Series,
-		Track:       o.Track,
-		Tier:        o.Tier,
-		DurationMin: o.DurationMin,
-		StartsMs:    starts,
+		Series:          o.Series,
+		Track:           o.Track,
+		Tier:            o.Tier,
+		DurationMin:     o.DurationMin,
+		StartsMs:        starts,
+		FeaturedStartMs: featured,
 	}
 }
 

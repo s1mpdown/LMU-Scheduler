@@ -1,36 +1,32 @@
 package dev.jett.lmuschedule.util
 
+import dev.jett.lmuschedule.R
+
 /**
- * Track-layout art for the v1.7 split-photo cards.
+ * Track-layout art for the split-photo cards.
  *
- * A layout is the game's own track-presentation outline for a circuit,
- * bundled as a light-line-on-transparent PNG named layout_<key> in
- * drawable-nodpi. A race whose track has a bundled layout gets the
- * split card (see [SplitPhoto]); a track with none returns 0 here and
- * its card falls back to the full car photo — never a hand-drawn or
- * third-party-redrawn outline.
+ * A layout is a clean line rendering of a circuit, bundled as a
+ * light-line-on-transparent PNG named layout_<key> in drawable-nodpi.
+ * A race whose track has a bundled layout gets the split card (see
+ * [SplitPhoto]); a track with none returns 0 here and its card falls
+ * back to the full car photo — never an invented outline.
  *
- * v1.7 ships the registry and the compositor with NO layout assets:
- * no publicly published game-presentation outline could be verified
- * (the game's track maps live inside the game installation; the
- * rf2-ui-images CDN the game art is served from publishes scenic
- * event card art only). Dropping a verified layout_<key>.png into
- * drawable-nodpi and adding its row below lights the split up with
- * no other code change. The Windows client mirrors this registry in
+ * v1.8: Silverstone and Daytona ship. Their source is the JETT
+ * Garage trackmap data (~/workspace/lmu-builder-repo/<track>_outline.json):
+ * Silverstone's centreline is GPS-derived from Ari's own laps by the
+ * Garage's outline learner; Daytona's is the centreline he traced.
+ * assets-img/make_layouts.py renders the PNGs (and the tracker data
+ * in assets/outlines/) from those files unchanged in shape. Other
+ * tracks join as the Garage learner captures them from future laps.
+ * The Windows client mirrors this registry in
  * windows/tracklayout.go — keep the two in step.
  */
 object TrackLayout {
 
-    /** Normalised track key → layout drawable id. Empty in v1.7. */
+    /** Normalised track key → layout drawable id. */
     private val LAYOUTS: Map<String, Int> = mapOf(
-        // "fuji" to R.drawable.layout_fuji,
-        // "imola" to R.drawable.layout_imola,
-        // "interlagos" to R.drawable.layout_interlagos,
-        // "paul_ricard" to R.drawable.layout_paul_ricard,
-        // "portimao" to R.drawable.layout_portimao,
-        // "road_atlanta" to R.drawable.layout_road_atlanta,
-        // "sebring" to R.drawable.layout_sebring,
-        // "silverstone" to R.drawable.layout_silverstone,
+        "silverstone" to R.drawable.layout_silverstone,
+        "daytona" to R.drawable.layout_daytona,
     )
 
     /**
@@ -44,10 +40,13 @@ object TrackLayout {
         t = t.replace(Regex("\\(.*?\\)"), " ")
         t = t.replace(Regex("\\b(19|20)\\d{2}\\b"), " ")
         t = t.replace(Regex("\\bwec\\b"), " ")
-        return t.trim()
+        val key = t.trim()
             .replace(Regex("[\\s-]+"), "_")
             .replace(Regex("_+"), "_")
             .trim('_')
+        // "Daytona International Speedway" and friends are the same
+        // circuit the Garage outline covers.
+        return if (key.startsWith("daytona")) "daytona" else key
     }
 
     /** Layout drawable for a track name, or 0 when none is bundled. */

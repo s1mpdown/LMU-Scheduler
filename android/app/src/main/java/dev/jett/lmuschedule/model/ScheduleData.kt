@@ -23,7 +23,12 @@ data class Race(
     val track: String,
     val tier: String, // Bronze | Silver | Gold | Special
     val durationMin: Int,
-    val startsMs: List<Long> // UTC epoch millis, ascending
+    val startsMs: List<Long>, // UTC epoch millis, ascending
+    /** The one start that matters for a hand-seeded Special (the
+     *  running the user is actually entered in), from the seed's
+     *  optional featured_start_utc; null for everything else. The
+     *  Special tracker (util/Tracker.kt) anchors to it. */
+    val featuredStartMs: Long? = null
 ) {
     fun endOf(startMs: Long): Long = startMs + durationMin * 60_000L
 
@@ -79,12 +84,18 @@ data class Schedule(
             for (i in 0 until arr.length()) {
                 starts.add(Instant.parse(arr.getString(i)).toEpochMilli())
             }
+            val featured = o.optString("featured_start_utc", "")
             return Race(
                 series = o.optString("series"),
                 track = o.optString("track"),
                 tier = o.optString("tier"),
                 durationMin = o.optInt("duration_min"),
-                startsMs = starts.sorted()
+                startsMs = starts.sorted(),
+                featuredStartMs = if (featured.isEmpty()) null else try {
+                    Instant.parse(featured).toEpochMilli()
+                } catch (e: Exception) {
+                    null
+                }
             )
         }
 
