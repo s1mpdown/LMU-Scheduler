@@ -1,37 +1,53 @@
-# LMU Scheduler
+# LMU Race Schedule — Android app + home-screen widget
 
-A personal Android app + home-screen widget for **Le Mans Ultimate** race schedules.
+Phone-first LMU race schedule: swipeable tier pages (Bronze / Silver /
+Gold / Special Events), a Past Results page (manual entries only), and a
+4×2 home-screen widget (local time, next race, countdown → stopwatch).
+Dark theme, rainbow gradient accent, class photos bundled from Wikimedia
+Commons (see `android/app/src/main/assets/IMAGE_CREDITS.txt`).
 
-- **Tier pages** — Bronze / Silver / Gold / Special Events, swipeable, with a bundled photo per car class (Wikimedia Commons, credited in `android/app/src/main/assets/IMAGE_CREDITS.txt`).
-- **4×2 home-screen widget** — big local clock, next race, and a timer that counts down to the start, then flips to elapsed + remaining. Schedule-based only, no telemetry.
-- **Header badges** — driver name + DR/SR badges that the user sets himself in the app (stored on-device only).
-- **Past Results** — a race-history log in the style of the in-game history screen, with a detail card per race. **100% manual entries**, stored on-device.
-- **In-app updates** — the app checks this repo's latest GitHub Release (anonymously) and offers the `LMU-Scheduler-v*.apk` asset for install. Future Windows widget builds will ship as `.exe` assets on the same releases; the Android updater selects its asset by extension and ignores the rest.
+## Design rules (settled — do not relitigate)
 
-## Design rules (non-negotiable)
-
-1. **The schedule fetcher is the app's only contact with RaceControl**, and it reads *public schedule pages only*. It lives in exactly one file (`android/app/src/main/java/dev/jett/lmuschedule/data/SiteFetcher.kt`, reference implementation in `fetcher/`) behind a stable internal JSON contract — when the RaceControl.gg portal is replaced, only the fetcher gets rewritten.
-2. **The app never fetches driver-profile, rating, or results data in any form** — no login, no token, no profile scraping. Badges are self-set; results are typed in by hand; the profile tile deep-links to the official site in the browser.
-3. **The fetcher sips, never gulps**: cached data, a refresh every ~6 hours plus manual refresh, an honest User-Agent, no per-minute polling. The daily lineup only changes at the Tuesday ~12:00 UTC reset.
-4. **Signing continuity**: every release APK is signed with the *same* keystore that signed v1.0 (SHA-256 `c44b05a2cbef7aa76c0901ad2686e5859c0eba012daa99bd4dcce81c09b843b8`). Android refuses updates signed with a different key. CI receives that keystore via the `KEYSTORE_BASE64` repo secret; see `docs/RELEASING.md`.
+- **The schedule fetcher is the app's ONLY contact with RaceControl**,
+  and it reads public schedule pages only. The fetcher is one isolated
+  file (`data/SiteFetcher.kt`, reference implementation
+  `fetcher/fetch_schedule.py`) behind a stable internal JSON contract —
+  the RaceControl.gg portal is being replaced in Dec 2026, and when it
+  lands ONLY the fetcher gets rewritten.
+- **The app NEVER fetches driver-profile / rating / results data** in
+  any form (no login, no token, no scraping). Header DR/SR badges are
+  self-set by the user (ProfileStore, SharedPreferences, unset on fresh
+  install); the profile tile deep-links to racecontrol.gg in the
+  browser. Past Results are typed in by hand, photos from the user's
+  own gallery.
+- **Fetcher sips, never gulps**: WorkManager periodic refresh every 6 h
+  + manual refresh; the lineup only changes at the Tuesday ~12:00 UTC
+  reset. Honest User-Agent. No per-minute polling, ever.
+- **The widget stays minimal**: clock, next race, countdown/stopwatch.
+  No badges, no results on the widget.
 
 ## Layout
 
 ```
-fetcher/    standalone Python reference fetcher (proves the parse)
-data/       a live schedule sample captured by the fetcher
-assets-img/ photo credits for the bundled class images
-android/    the app (Kotlin, minSdk 26, targetSdk 34)
-docs/       release process + the GitHub Actions workflow to install
+fetcher/fetch_schedule.py     standalone proof/reference fetcher
+data/schedule.json            live sample captured 2026-12-02 17:48 UTC
+assets-img/                   source photos + credits.json
+android/                      the app (Kotlin, minSdk 26, target 34)
 ```
 
-## Building
+## Build (this VM)
 
-JDK 17 + Android SDK 34 + Gradle 8.7:
+Toolchain lives in `~/workspace/tools/` (Temurin JDK 17, Gradle 8.7,
+manually assembled Android SDK 34, and a Java truststore that adds the
+sandbox egress proxy CA). The VM's supervisor kills the Gradle daemon's
+socket IPC and Java needs IPv4 + the custom truststore to traverse the
+proxy, so the build runs in-process:
 
 ```bash
 cd android
-gradle :app:assembleRelease   # signing via LMU_KEYSTORE_PATH env (see docs/RELEASING.md)
+export JAVA_HOME=~/workspace/tools/jdk17
+export GRADLE_USER_HOME=/home/hatch/.gradle   # holds the proxy systemProps
+export GRADLE_OPTS="-Xmx1400m -Dfile.encoding=UTF-8 -Djava.net.preferIPv4Stack=true -Djavax.net.ssl.trustStore=/home/hatch/workspace/tools/java-trust/cacerts -Djavax.net.ssl.trustStorePassword=changeit"
+~/workspace/tools/gradle-8.7/bin/gradle :app:assembleDebug --no-daemon
+# APK: app/build/outputs/apk/debug/app-debug.apk (debug-signed, sideloadable)
 ```
-
-Note: the six class photos (`android/app/src/main/res/drawable-nodpi/img_*.jpg`) are binary assets and are added to the repo directly on GitHub (the API snapshot used to seed this repo is text-only).

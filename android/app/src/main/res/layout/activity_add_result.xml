@@ -15,7 +15,7 @@
             android:layout_height="wrap_content"
             android:text="Add result"
             android:textColor="@color/text_primary"
-            android:textSize="20sp"
+            android:textSize="22sp"
             android:textStyle="bold" />
 
         <TextView
@@ -24,7 +24,7 @@
             android:layout_marginTop="4dp"
             android:text="Entered by you, stored on this phone only."
             android:textColor="@color/text_muted"
-            android:textSize="12sp" />
+            android:textSize="13sp" />
 
         <ImageView
             android:id="@+id/form_photo"
@@ -47,7 +47,7 @@
             android:paddingBottom="9dp"
             android:text="ATTACH SCREENSHOT (OPTIONAL)"
             android:textColor="@color/text_primary"
-            android:textSize="12sp"
+            android:textSize="13sp"
             android:textStyle="bold" />
 
         <TextView
@@ -103,7 +103,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:textColor="@color/text_secondary"
-            android:textSize="13sp" />
+            android:textSize="14sp" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -134,7 +134,7 @@
             android:layout_marginTop="4dp"
             android:text="Places gained/lost is worked out from grid vs finish."
             android:textColor="@color/text_muted"
-            android:textSize="11sp" />
+            android:textSize="12sp" />
 
         <TextView
             style="@style/FormLabel"
@@ -177,6 +177,40 @@
                 android:id="@+id/dr_dir_flat"
                 style="@style/DirChip"
                 android:text="—" />
+        </LinearLayout>
+
+        <!-- v1.5: move magnitude — LMU's stacked chevrons, 1–3.
+             The chips preview the chosen direction's chevrons and
+             dim out while the direction is flat. -->
+        <LinearLayout
+            android:id="@+id/dr_mag_row"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="MOVE SIZE"
+                android:textColor="@color/text_muted"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/dr_mag_1"
+                style="@style/DirChip"
+                android:text="▲" />
+
+            <TextView
+                android:id="@+id/dr_mag_2"
+                style="@style/DirChip"
+                android:text="▲▲" />
+
+            <TextView
+                android:id="@+id/dr_mag_3"
+                style="@style/DirChip"
+                android:text="▲▲▲" />
         </LinearLayout>
 
         <TextView
@@ -222,6 +256,37 @@
                 android:text="—" />
         </LinearLayout>
 
+        <LinearLayout
+            android:id="@+id/sr_mag_row"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="MOVE SIZE"
+                android:textColor="@color/text_muted"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/sr_mag_1"
+                style="@style/DirChip"
+                android:text="▲" />
+
+            <TextView
+                android:id="@+id/sr_mag_2"
+                style="@style/DirChip"
+                android:text="▲▲" />
+
+            <TextView
+                android:id="@+id/sr_mag_3"
+                style="@style/DirChip"
+                android:text="▲▲▲" />
+        </LinearLayout>
+
         <TextView
             style="@style/FormLabel"
             android:text="DATE RACED" />
@@ -237,7 +302,7 @@
             android:paddingRight="14dp"
             android:paddingBottom="13dp"
             android:textColor="@color/text_primary"
-            android:textSize="15sp" />
+            android:textSize="16sp" />
 
         <TextView
             android:id="@+id/form_error"
@@ -245,7 +310,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
             android:textColor="@color/live_red"
-            android:textSize="13sp"
+            android:textSize="14sp"
             android:visibility="gone" />
 
         <TextView
@@ -259,7 +324,7 @@
             android:paddingBottom="14dp"
             android:text="SAVE RESULT"
             android:textColor="#0B0D10"
-            android:textSize="14sp"
+            android:textSize="15sp"
             android:textStyle="bold" />
     </LinearLayout>
 </ScrollView>

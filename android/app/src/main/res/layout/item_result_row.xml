@@ -11,6 +11,17 @@
     android:paddingRight="12dp"
     android:paddingBottom="10dp">
 
+    <!-- v1.5 thumbnail: the entry's own screenshot, or the class
+         photo. Fixed square so the row stays slim (thumb ≈ the text
+         block's height), centre-cropped. -->
+    <ImageView
+        android:id="@+id/row_thumb"
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:layout_marginRight="12dp"
+        android:contentDescription="@null"
+        android:scaleType="centerCrop" />
+
     <!-- Event / date / track / class+car -->
     <LinearLayout
         android:layout_width="0dp"
@@ -25,7 +36,7 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:textColor="@color/text_primary"
-            android:textSize="14sp"
+            android:textSize="15sp"
             android:textStyle="bold" />
 
         <TextView
@@ -36,7 +47,7 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:textColor="@color/text_muted"
-            android:textSize="12sp" />
+            android:textSize="13sp" />
 
         <LinearLayout
             android:layout_width="wrap_content"
@@ -55,7 +66,7 @@
                 android:paddingRight="7dp"
                 android:paddingBottom="2dp"
                 android:textColor="@color/text_primary"
-                android:textSize="10sp"
+                android:textSize="11sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -66,7 +77,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:textColor="@color/text_secondary"
-                android:textSize="12sp" />
+                android:textSize="13sp" />
         </LinearLayout>
     </LinearLayout>
 
@@ -83,14 +94,14 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textColor="@color/text_primary"
-            android:textSize="20sp"
+            android:textSize="22sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/row_delta"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textSize="12sp"
+            android:textSize="13sp"
             android:textStyle="bold" />
     </LinearLayout>
 
@@ -112,7 +123,7 @@
             android:paddingRight="8dp"
             android:paddingBottom="3dp"
             android:textColor="#14181F"
-            android:textSize="11sp"
+            android:textSize="12sp"
             android:textStyle="bold" />
 
         <TextView
@@ -127,7 +138,7 @@
             android:paddingRight="8dp"
             android:paddingBottom="3dp"
             android:textColor="#14181F"
-            android:textSize="11sp"
+            android:textSize="12sp"
             android:textStyle="bold" />
     </LinearLayout>
 </LinearLayout>

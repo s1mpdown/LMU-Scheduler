@@ -86,7 +86,7 @@
                     android:shadowRadius="4"
                     android:text="LOCAL TIME"
                     android:textColor="@color/text_secondary"
-                    android:textSize="9sp" />
+                    android:textSize="10sp" />
 
                 <TextView
                     android:id="@+id/widget_date"
@@ -98,7 +98,7 @@
                     android:shadowDy="1"
                     android:shadowRadius="4"
                     android:textColor="@color/text_secondary"
-                    android:textSize="11sp" />
+                    android:textSize="12sp" />
             </LinearLayout>
 
             <TextView
@@ -110,7 +110,7 @@
                 android:shadowDy="1"
                 android:shadowRadius="4"
                 android:textColor="@color/text_primary"
-                android:textSize="11sp" />
+                android:textSize="12sp" />
         </LinearLayout>
 
         <LinearLayout
@@ -131,7 +131,7 @@
                 android:paddingRight="7dp"
                 android:paddingBottom="2dp"
                 android:textColor="@color/text_primary"
-                android:textSize="10sp"
+                android:textSize="11sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -146,7 +146,7 @@
                 android:shadowDy="1"
                 android:shadowRadius="4"
                 android:textColor="@color/text_primary"
-                android:textSize="16sp"
+                android:textSize="17sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -160,7 +160,7 @@
                 android:shadowDy="1"
                 android:shadowRadius="4"
                 android:textColor="@color/text_secondary"
-                android:textSize="12sp" />
+                android:textSize="13sp" />
 
             <TextView
                 android:id="@+id/widget_startinfo"
@@ -172,7 +172,7 @@
                 android:shadowDy="1"
                 android:shadowRadius="4"
                 android:textColor="@color/text_secondary"
-                android:textSize="11sp" />
+                android:textSize="12sp" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -192,7 +192,7 @@
                     android:shadowRadius="4"
                     android:text="STARTS IN"
                     android:textColor="@color/text_secondary"
-                    android:textSize="10sp"
+                    android:textSize="11sp"
                     android:textStyle="bold" />
 
                 <Chronometer

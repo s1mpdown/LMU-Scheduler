@@ -100,16 +100,19 @@ func initTheme() {
 		{Offset: 1, Color: colSRBottom},
 	})
 
-	fontTitle = mustFont(15, walk.FontBold)
-	fontName = mustFont(13, walk.FontBold)
-	fontBadge = mustFont(9, walk.FontBold)
-	fontTab = mustFont(10, 0)
-	fontTabBold = mustFont(10, walk.FontBold)
-	fontSeries = mustFont(13, walk.FontBold)
-	fontTrack = mustFont(10, 0)
-	fontNext = mustFont(11, walk.FontBold)
-	fontSmall = mustFont(9, 0)
-	fontBtn = mustFont(9, walk.FontBold)
+	// v1.2: one-step type bump across the panel, mirroring Android
+	// v1.5's +1sp pass. (The desktop-pinned card's fonts stay as they
+	// are — it draws into fixed rectangles sized for them.)
+	fontTitle = mustFont(16, walk.FontBold)
+	fontName = mustFont(14, walk.FontBold)
+	fontBadge = mustFont(10, walk.FontBold)
+	fontTab = mustFont(11, 0)
+	fontTabBold = mustFont(11, walk.FontBold)
+	fontSeries = mustFont(14, walk.FontBold)
+	fontTrack = mustFont(11, 0)
+	fontNext = mustFont(12, walk.FontBold)
+	fontSmall = mustFont(10, 0)
+	fontBtn = mustFont(10, walk.FontBold)
 }
 
 // ---- small builders -----------------------------------------------------------

@@ -27,8 +27,12 @@ data class ResultEntry(
     val drValue: String = "",
     /** UP / DOWN / FLAT — what this race did to the rating. */
     val drDir: String = DIR_FLAT,
+    /** How big the DR move was: 1–3 chevrons, LMU style (v1.5). */
+    val drMag: Int = 1,
     val srValue: String = "",
     val srDir: String = DIR_FLAT,
+    /** How big the SR move was: 1–3 chevrons, LMU style (v1.5). */
+    val srMag: Int = 1,
     val photoFile: String? = null // filename inside filesDir/result_photos/
 ) {
     /** Places gained (positive) or lost (negative); null if grid unknown. */
@@ -51,6 +55,16 @@ data class ResultEntry(
         fun dirArrow(dir: String): String = when (dir) {
             DIR_UP -> "▲"
             DIR_DOWN -> "▼"
+            else -> "—"
+        }
+
+        /**
+         * LMU's stacked racing chevrons for a rating move: the arrow
+         * glyph repeated [mag] times (1–3) for UP/DOWN; FLAT keeps the
+         * plain dash. Magnitudes outside 1–3 are clamped.
+         */
+        fun dirChevrons(dir: String, mag: Int): String = when (dir) {
+            DIR_UP, DIR_DOWN -> dirArrow(dir).repeat(mag.coerceIn(1, 3))
             else -> "—"
         }
 

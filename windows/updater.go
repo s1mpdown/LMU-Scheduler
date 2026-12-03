@@ -32,7 +32,7 @@ import (
 )
 
 // appVersion is this build's version in the Windows track.
-const appVersion = "1.1"
+const appVersion = "1.2"
 
 const releasesURL = "https://api.github.com/repos/s1mpdown/LMU-Scheduler/releases?per_page=30"
 const updateUserAgent = "LMU-Scheduler-Windows (in-app update check)"

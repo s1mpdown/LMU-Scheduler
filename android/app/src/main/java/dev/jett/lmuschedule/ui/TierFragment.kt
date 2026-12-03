@@ -35,7 +35,10 @@ class TierFragment : Fragment() {
     private val tickerHandler = Handler(Looper.getMainLooper())
     private val ticker = object : Runnable {
         override fun run() {
-            if (::adapter.isInitialized) {
+            // v1.5: Results is a header page shown OVER the pager, so a
+            // tier fragment can be resumed while fully covered. Only do
+            // ticker work while the page is actually on screen.
+            if (::adapter.isInitialized && view?.isShown == true) {
                 if (rollForwardDue()) reload() else adapter.tick()
             }
             tickerHandler.postDelayed(this, 1000)

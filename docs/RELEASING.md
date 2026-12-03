@@ -161,3 +161,31 @@ the API snapshot. Canonical local copies live in the project tree
   published schedule · new slate at HH:MM"; the pinned card shortens
   it to two lines). `appVersion` in `windows/updater.go` is `1.1`;
   the embedded version resource is 1.1.0.0.
+- v1.5 (versionCode 6) was built locally and delivered as
+  `LMU-Scheduler-v1.5.apk`. Changes: (1) Past Results leaves the tab
+  row — the pager is the four gates only, and RESULTS is now a
+  centred pill in the header, under the profile strip. It toggles a
+  Results page hosted over the pager (the pager stays alive
+  underneath, so the tier and scroll are exactly where the user left
+  them; tapping RESULTS again or any tier tab returns). The tier
+  fragments' per-second ticker now only works while actually on
+  screen, so a covered page idles. (2) A one-step type bump across
+  the app (≈+1sp body/labels, headings proportionally; the widget's
+  big clock and countdown Chronometer stay at their sizes to protect
+  the fixed widget layout). (3) Results list rows gain a 56dp square
+  thumbnail — the entry's own screenshot decoded at list size via
+  the store's downsampling path, else the class photo, same fallback
+  law as the detail card. (4) DR/SR movement is LMU's stacked racing
+  chevrons: the form's direction pickers gain a MOVE SIZE row
+  (direction × magnitude 1–3, dimmed while flat), and the badges in
+  the list and the detail card render 1–3 chevrons, green up / red
+  down. The store gains `drm`/`srm` fields; pre-v1.5 entries load
+  with magnitude 1. No new binary assets. Publish with tag `v1.5`.
+- **Windows v1.2** (`LMU-Scheduler-Windows-v1.2.exe`) ships as an
+  extra asset attached to the **v1.5** release (same pattern as
+  v1.0 on v1.3 and v1.1 on v1.4). Changes — font parity ONLY: the
+  tray panel takes the same one-step type bump as Android v1.5
+  (+1pt on every shared panel font). The desktop-pinned card's fonts
+  deliberately stay as they are — it draws into fixed rectangles
+  sized for the current faces. `appVersion` in `windows/updater.go`
+  is `1.2`; the embedded version resource is 1.2.0.0.

@@ -18,6 +18,6 @@
         android:gravity="center"
         android:padding="32dp"
         android:textColor="@color/text_muted"
-        android:textSize="14sp"
+        android:textSize="15sp"
         android:visibility="gone" />
 </FrameLayout>

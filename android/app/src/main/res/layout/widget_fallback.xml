@@ -28,7 +28,7 @@
         android:layout_marginTop="4dp"
         android:text="LMU RACE SCHEDULE"
         android:textColor="@color/text_primary"
-        android:textSize="13sp"
+        android:textSize="14sp"
         android:textStyle="bold" />
 
     <TextView
@@ -37,5 +37,5 @@
         android:layout_marginTop="2dp"
         android:text="Open the app for the live schedule"
         android:textColor="@color/text_muted"
-        android:textSize="11sp" />
+        android:textSize="12sp" />
 </LinearLayout>

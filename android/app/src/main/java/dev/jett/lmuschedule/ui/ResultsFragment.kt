@@ -71,7 +71,7 @@ class ResultsFragment : Fragment() {
         labels.forEach { (key, label) ->
             val tv = TextView(requireContext()).apply {
                 text = label
-                textSize = 12f
+                textSize = 13f
                 gravity = Gravity.CENTER
                 setPadding(14, 8, 14, 8)
                 layoutParams = LinearLayout.LayoutParams(

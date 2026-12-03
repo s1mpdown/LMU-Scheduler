@@ -14,5 +14,5 @@
         android:layout_height="wrap_content"
         android:text="Your name and ratings are shown locally only — you set them yourself. The app never fetches your RaceControl profile."
         android:textColor="@color/text_muted"
-        android:textSize="12sp" />
+        android:textSize="13sp" />
 </LinearLayout>

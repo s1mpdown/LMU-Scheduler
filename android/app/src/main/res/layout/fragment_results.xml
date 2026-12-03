@@ -35,7 +35,7 @@
             android:padding="32dp"
             android:text="No results here yet.\nAdd a finish with the + button."
             android:textColor="@color/text_muted"
-            android:textSize="14sp" />
+            android:textSize="15sp" />
 
         <TextView
             android:id="@+id/add_result_button"
@@ -50,7 +50,7 @@
             android:paddingBottom="13dp"
             android:text="+ ADD RESULT"
             android:textColor="#0B0D10"
-            android:textSize="13sp"
+            android:textSize="14sp"
             android:textStyle="bold" />
     </FrameLayout>
 </LinearLayout>

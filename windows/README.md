@@ -60,14 +60,14 @@ OS, no CGo:
 cd windows
 # one-time: regenerate the icon/version/manifest resource
 go-winres simply --arch amd64 --out rsrc --icon assets/icon.png \
-  --manifest gui --product-version 1.1.0.0 --file-version 1.1.0.0 \
+  --manifest gui --product-version 1.2.0.0 --file-version 1.2.0.0 \
   --product-name "LMU Scheduler" \
   --file-description "LMU Race Schedule - Windows tray companion" \
-  --original-filename "LMU-Scheduler-Windows-v1.1.exe"
+  --original-filename "LMU-Scheduler-Windows-v1.2.exe"
 
 GOOS=windows GOARCH=amd64 CGO_ENABLED=0 \
   go build -ldflags "-H windowsgui -s -w" \
-  -o LMU-Scheduler-Windows-v1.1.exe .
+  -o LMU-Scheduler-Windows-v1.2.exe .
 ```
 
 The pure data layer (schedule model, fetcher, photo law, updater

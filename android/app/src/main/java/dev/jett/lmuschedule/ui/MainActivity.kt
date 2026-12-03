@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -33,7 +34,15 @@ class MainActivity : FragmentActivity() {
     private lateinit var profileName: TextView
     private lateinit var badgeDr: TextView
     private lateinit var badgeSr: TextView
+    private lateinit var resultsButton: TextView
+    private lateinit var resultsContainer: View
     private val tabViews = ArrayList<TextView>()
+
+    // Past Results as a header page (v1.5): hosted in its own container
+    // over the pager, toggled by the header RESULTS button. The pager
+    // stays alive underneath, so leaving Results restores the tier and
+    // scroll position exactly as they were.
+    private var showingResults = false
 
     // Refresh plumbing (reworked in v1.4 — see requestRefresh/onResume):
     // refreshInFlight guards duplicate pulls; currentRefreshId ties the
@@ -53,6 +62,8 @@ class MainActivity : FragmentActivity() {
         profileName = findViewById(R.id.profile_name)
         badgeDr = findViewById(R.id.badge_dr)
         badgeSr = findViewById(R.id.badge_sr)
+        resultsButton = findViewById(R.id.results_button)
+        resultsContainer = findViewById(R.id.results_container)
 
         // Header territories (v1.2 fix): ONLY the name opens the official
         // RaceControl site in the browser (the user views his own
@@ -74,9 +85,19 @@ class MainActivity : FragmentActivity() {
         buildTabs()
         pager.adapter = TierPagerAdapter(this)
         pager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
-            override fun onPageSelected(position: Int) = styleTabs(position)
+            override fun onPageSelected(position: Int) {
+                if (!showingResults) styleTabs(position)
+            }
         })
         styleTabs(0)
+
+        // Header RESULTS button (v1.5): toggles the Results page.
+        resultsButton.setOnClickListener {
+            if (showingResults) hideResults() else showResults()
+        }
+        if (savedInstanceState?.getBoolean(STATE_SHOWING_RESULTS) == true) {
+            showResults()
+        }
 
         findViewById<TextView>(R.id.refresh_button).setOnClickListener {
             requestRefresh()
@@ -191,7 +212,7 @@ class MainActivity : FragmentActivity() {
         // the name too, not just the badges).
         container.addView(TextView(this).apply {
             text = "DISPLAY NAME"
-            textSize = 11f
+            textSize = 12f
             setTextColor(ContextCompat.getColor(context, R.color.text_muted))
             setPadding(0, 14, 0, 0)
         })
@@ -199,7 +220,7 @@ class MainActivity : FragmentActivity() {
             setText(ProfileStore.loadName(this@MainActivity))
             setSelection(text.length)
             isSingleLine = true
-            textSize = 16f
+            textSize = 17f
             setTextColor(ContextCompat.getColor(context, R.color.text_primary))
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -241,7 +262,7 @@ class MainActivity : FragmentActivity() {
         }
         row.addView(TextView(this).apply {
             text = label
-            textSize = 11f
+            textSize = 12f
             setTextColor(ContextCompat.getColor(context, R.color.text_muted))
         })
         val chips = LinearLayout(this).apply {
@@ -268,7 +289,7 @@ class MainActivity : FragmentActivity() {
         options.forEach { opt ->
             val chip = TextView(this).apply {
                 text = if (opt.isEmpty()) "—" else opt
-                textSize = 14f
+                textSize = 15f
                 gravity = Gravity.CENTER
                 setPadding(20, 10, 20, 10)
                 layoutParams = LinearLayout.LayoutParams(
@@ -296,13 +317,16 @@ class MainActivity : FragmentActivity() {
         TierPagerAdapter.TABS.forEachIndexed { index, tier ->
             val tv = TextView(this).apply {
                 text = tier.uppercase()
-                textSize = 13f
+                textSize = 14f
                 gravity = Gravity.CENTER
                 setPadding(8, 14, 8, 14)
                 layoutParams = LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
                 )
-                setOnClickListener { pager.setCurrentItem(index, true) }
+                setOnClickListener {
+                    if (showingResults) hideResults()
+                    pager.setCurrentItem(index, true)
+                }
             }
             tabViews.add(tv)
             strip.addView(tv)
@@ -330,6 +354,46 @@ class MainActivity : FragmentActivity() {
         "Silver" -> R.color.silver
         "Gold" -> R.color.gold
         else -> R.color.special
+    }
+
+    // ---- results page (header destination since v1.5) ---------------------
+
+    private fun showResults() {
+        showingResults = true
+        if (supportFragmentManager.findFragmentByTag(TAG_RESULTS) == null) {
+            supportFragmentManager.beginTransaction()
+                .add(R.id.results_container, ResultsFragment(), TAG_RESULTS)
+                .commit()
+        }
+        resultsContainer.visibility = View.VISIBLE
+        styleResultsButton()
+        styleTabs(-1) // no tier is "current" while Results covers the pager
+    }
+
+    private fun hideResults() {
+        showingResults = false
+        resultsContainer.visibility = View.GONE
+        styleResultsButton()
+        styleTabs(pager.currentItem)
+    }
+
+    /** Selected RESULTS pill = the gold badge treatment, like the
+     *  selected chips elsewhere in the app; idle = plain chip. */
+    private fun styleResultsButton() {
+        resultsButton.background = ContextCompat.getDrawable(
+            this, if (showingResults) R.drawable.bg_badge_sr else R.drawable.bg_chip
+        )
+        resultsButton.setTextColor(
+            ContextCompat.getColor(
+                this,
+                if (showingResults) android.R.color.black else R.color.text_primary
+            )
+        )
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_SHOWING_RESULTS, showingResults)
     }
 
     // ---- schedule refresh ---------------------------------------------------
@@ -408,5 +472,7 @@ class MainActivity : FragmentActivity() {
     companion object {
         private const val STALE_MS = 3 * 60 * 60 * 1000L
         private const val RACECONTROL_URL = "https://racecontrol.gg/"
+        private const val TAG_RESULTS = "results"
+        private const val STATE_SHOWING_RESULTS = "showing_results"
     }
 }

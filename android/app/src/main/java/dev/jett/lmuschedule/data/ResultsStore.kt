@@ -44,8 +44,12 @@ object ResultsStore {
                         finishPos = o.getInt("finish"),
                         drValue = o.optString("drv", o.optString("dr", "")),
                         drDir = o.optString("drd", ResultEntry.DIR_FLAT),
+                        // v1.5 chevron magnitude; entries saved before
+                        // v1.5 have no drm/srm and migrate as magnitude 1.
+                        drMag = o.optInt("drm", 1).coerceIn(1, 3),
                         srValue = o.optString("srv", o.optString("sr", "")),
                         srDir = o.optString("srd", ResultEntry.DIR_FLAT),
+                        srMag = o.optInt("srm", 1).coerceIn(1, 3),
                         photoFile = if (o.has("photo")) o.getString("photo") else null
                     )
                 )
@@ -85,8 +89,10 @@ object ResultsStore {
             o.put("finish", e.finishPos)
             o.put("drv", e.drValue)
             o.put("drd", e.drDir)
+            o.put("drm", e.drMag)
             o.put("srv", e.srValue)
             o.put("srd", e.srDir)
+            o.put("srm", e.srMag)
             if (e.photoFile != null) o.put("photo", e.photoFile)
             arr.put(o)
         }

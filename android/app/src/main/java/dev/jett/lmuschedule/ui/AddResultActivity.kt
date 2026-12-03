@@ -41,6 +41,8 @@ class AddResultActivity : FragmentActivity() {
     private var pickedPhoto: Uri? = null
     private var drDir: String = ResultEntry.DIR_FLAT
     private var srDir: String = ResultEntry.DIR_FLAT
+    private var drMag: Int = 1
+    private var srMag: Int = 1
     private var category: String = ResultEntry.CAT_DAILY
     private var selectedDate: Calendar = Calendar.getInstance()
 
@@ -69,7 +71,7 @@ class AddResultActivity : FragmentActivity() {
                 ResultEntry.DIR_FLAT to R.id.dr_dir_flat
             ),
             selectedBadge = R.drawable.bg_badge_dr
-        ) { drDir = it }
+        ) { drDir = it; refreshMagRow(isDr = true) }
         wireDirChips(
             listOf(
                 ResultEntry.DIR_UP to R.id.sr_dir_up,
@@ -77,7 +79,9 @@ class AddResultActivity : FragmentActivity() {
                 ResultEntry.DIR_FLAT to R.id.sr_dir_flat
             ),
             selectedBadge = R.drawable.bg_badge_sr
-        ) { srDir = it }
+        ) { srDir = it; refreshMagRow(isDr = false) }
+        setupMagChips(isDr = true)
+        setupMagChips(isDr = false)
         setupDatePicker()
 
         findViewById<TextView>(R.id.attach_button).setOnClickListener {
@@ -130,7 +134,7 @@ class AddResultActivity : FragmentActivity() {
         ResultEntry.CATEGORIES.forEach { cat ->
             val chip = TextView(this).apply {
                 text = cat
-                textSize = 13f
+                textSize = 14f
                 gravity = Gravity.CENTER
                 setPadding(16, 9, 16, 9)
                 layoutParams = LinearLayout.LayoutParams(
@@ -239,6 +243,52 @@ class AddResultActivity : FragmentActivity() {
         restyle(ResultEntry.DIR_FLAT)
     }
 
+    // ---- magnitude chips (v1.5: LMU's stacked chevrons, 1–3) ---------------
+
+    private fun magChipViews(isDr: Boolean): List<TextView> =
+        (if (isDr) DR_MAG_IDS else SR_MAG_IDS).map { findViewById(it) }
+
+    private fun setupMagChips(isDr: Boolean) {
+        magChipViews(isDr).forEachIndexed { i, chip ->
+            chip.setOnClickListener {
+                if (isDr) drMag = i + 1 else srMag = i + 1
+                refreshMagRow(isDr)
+            }
+        }
+        refreshMagRow(isDr)
+    }
+
+    /**
+     * Restyle one rating's magnitude row: the chips preview the chosen
+     * direction's chevrons at 1/2/3 strength; while the direction is
+     * FLAT the row dims and disables (a flat move has no size).
+     */
+    private fun refreshMagRow(isDr: Boolean) {
+        val dir = if (isDr) drDir else srDir
+        val mag = if (isDr) drMag else srMag
+        val badge = if (isDr) R.drawable.bg_badge_dr else R.drawable.bg_badge_sr
+        val flat = dir == ResultEntry.DIR_FLAT
+        magChipViews(isDr).forEachIndexed { i, chip ->
+            val m = i + 1
+            chip.text = ResultEntry.dirChevrons(
+                if (flat) ResultEntry.DIR_UP else dir, m
+            )
+            val isSel = m == mag && !flat
+            chip.background = ContextCompat.getDrawable(
+                this, if (isSel) badge else R.drawable.bg_chip
+            )
+            chip.setTextColor(
+                ContextCompat.getColor(
+                    this,
+                    if (isSel) android.R.color.black else R.color.text_primary
+                )
+            )
+            chip.setTypeface(null, if (isSel) Typeface.BOLD else Typeface.NORMAL)
+            chip.alpha = if (flat) 0.35f else 1f
+            chip.isEnabled = !flat
+        }
+    }
+
     // ---- date picker -------------------------------------------------------------
 
     private fun setupDatePicker() {
@@ -313,8 +363,10 @@ class AddResultActivity : FragmentActivity() {
                 finishPos = finish!!,
                 drValue = ratingValue(R.id.form_dr_tier, R.id.form_dr_num),
                 drDir = drDir,
+                drMag = drMag,
                 srValue = ratingValue(R.id.form_sr_tier, R.id.form_sr_num),
                 srDir = srDir,
+                srMag = srMag,
                 photoFile = photoName
             )
         )
@@ -334,5 +386,7 @@ class AddResultActivity : FragmentActivity() {
 
     companion object {
         private val displayFmt = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
+        private val DR_MAG_IDS = listOf(R.id.dr_mag_1, R.id.dr_mag_2, R.id.dr_mag_3)
+        private val SR_MAG_IDS = listOf(R.id.sr_mag_1, R.id.sr_mag_2, R.id.sr_mag_3)
     }
 }
