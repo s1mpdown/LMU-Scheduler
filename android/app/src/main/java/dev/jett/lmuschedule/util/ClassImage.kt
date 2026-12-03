@@ -17,7 +17,10 @@ import dev.jett.lmuschedule.model.Race
  *    show the same photo back-to-back (callers can pass the previous
  *    card's photo as [avoid] to guarantee neighbours differ).
  *
- * All photos are Wikimedia Commons, credited in assets/IMAGE_CREDITS.txt.
+ * All photos are in-game renders from RaceControl's LiveryHub
+ * (v1.7, per the project owner's decision), composited onto a
+ * consistent studio backdrop and credited in
+ * assets/IMAGE_CREDITS.txt.
  * Every pool photo also has two pre-scaled widget variants: a small
  * thumbnail (wimg_*) and an 800px background (wbg_*) for the v1.2
  * widget's full-bleed photo. The widget always references them by

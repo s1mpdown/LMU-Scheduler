@@ -13,13 +13,16 @@ package main
 //    hashCode, so this app picks the same photo as the phone) — callers
 //    pass the previous card's photo as avoid so neighbours never repeat.
 //
-// All photos are Wikimedia Commons, credited in assets-img/credits.json
+// All photos are in-game renders from RaceControl's LiveryHub
+// (v1.3, per the project owner's decision), composited onto a
+// consistent studio backdrop and credited in assets-img/credits.json
 // and the Android app's assets/IMAGE_CREDITS.txt.
 
 import (
 	"bytes"
 	"embed"
 	"image"
+	"image/color"
 	"image/jpeg"
 	_ "image/png"
 	"math"
@@ -283,4 +286,139 @@ func appIconImage() image.Image {
 // blankImage is a 1×1 transparent image used as a defensive fallback.
 func blankImage() image.Image {
 	return image.NewRGBA(image.Rect(0, 0, 1, 1))
+}
+
+// ---- split-photo composition (v1.3) -------------------------------------------
+//
+// ONE photo area cut by a bold "/" diagonal: the LiveryHub car render
+// on the left, the race's track layout (light line on a dark panel)
+// on the right. Mirrors the Android app's util/SplitPhoto.kt — keep
+// the geometry in step. Cards whose track has no bundled layout never
+// call this (see tracklayout.go); they keep the full car photo.
+
+var (
+	splitPanelColour = image.NewUniform(color.RGBA{0x0D, 0x11, 0x17, 0xFF})
+	splitEdgeColour  = color.RGBA{0x05, 0x07, 0x0A, 0xFF}
+	splitSlashColour = color.RGBA{0xFF, 0xFF, 0xFF, 0xFF}
+)
+
+const (
+	splitTopX     = 0.62 // boundary x at the top edge, fraction of width
+	splitBotX     = 0.40 // boundary x at the bottom edge
+	splitCarCtrX  = 0.36 // car photo centre, fraction of width
+	splitEdgeHalf = 0.010
+	splitCoreHalf = 0.0055
+)
+
+// splitBoundaryX is the x of the "/" boundary at row y of h.
+func splitBoundaryX(y, h, w int) float64 {
+	t := 0.0
+	if h > 1 {
+		t = float64(y) / float64(h-1)
+	}
+	return (splitTopX + (splitBotX-splitTopX)*t) * float64(w)
+}
+
+// composeSplitPhoto loads the car photo and the track's layout and
+// composes the split. Returns nil when either is unavailable.
+func composeSplitPhoto(file, track string, w, h int) image.Image {
+	layout := layoutImage(track)
+	if layout == nil {
+		return nil
+	}
+	f, err := photosFS.Open("assets/photos/" + file + ".jpg")
+	if err != nil {
+		return nil
+	}
+	defer f.Close()
+	src, err := jpeg.Decode(f)
+	if err != nil {
+		return nil
+	}
+	return composeSplitImage(src, layout, w, h)
+}
+
+// composeSplitImage is the pure composition (unit-testable without
+// the embedded filesystems).
+func composeSplitImage(car, layout image.Image, w, h int) *image.RGBA {
+	dst := image.NewRGBA(image.Rect(0, 0, w, h))
+
+	// 1. Car photo, cover-drawn, centre shifted into the left region.
+	sb := car.Bounds()
+	scale := math.Max(float64(w)/float64(sb.Dx()), float64(h)/float64(sb.Dy()))
+	dw, dh := int(float64(sb.Dx())*scale+0.5), int(float64(sb.Dy())*scale+0.5)
+	scaled := image.NewRGBA(image.Rect(0, 0, dw, dh))
+	draw.CatmullRom.Scale(scaled, scaled.Bounds(), car, sb, draw.Src, nil)
+	offX := int(splitCarCtrX*float64(w)) - dw/2
+	offY := h/2 - dh/2
+	draw.Draw(dst, image.Rect(offX, offY, offX+dw, offY+dh), scaled, image.Point{}, draw.Src)
+
+	// 2. Right panel: every pixel right of the boundary.
+	for y := 0; y < h; y++ {
+		bx := int(splitBoundaryX(y, h, w) + 0.5)
+		for x := bx; x < w; x++ {
+			dst.Set(x, y, splitPanelColour)
+		}
+	}
+
+	// 3. Layout, contained and padded in the wedge's box, clipped to
+	// the wedge (never crossing the slash).
+	lb := layout.Bounds()
+	boxL := splitBotX*float64(w) + 0.06*float64(w)
+	boxR := 0.97 * float64(w)
+	boxT := 0.08 * float64(h)
+	boxB := 0.92 * float64(h)
+	lScale := math.Min((boxR-boxL)/float64(lb.Dx()), (boxB-boxT)/float64(lb.Dy()))
+	lw, lh := int(float64(lb.Dx())*lScale+0.5), int(float64(lb.Dy())*lScale+0.5)
+	if lw > 0 && lh > 0 {
+		lScaled := image.NewRGBA(image.Rect(0, 0, lw, lh))
+		draw.CatmullRom.Scale(lScaled, lScaled.Bounds(), layout, lb, draw.Src, nil)
+		cx := (boxL+boxR)/2 + 0.03*float64(w)
+		cy := (boxT + boxB) / 2
+		lx0, ly0 := int(cx)-lw/2, int(cy)-lh/2
+		for ly := 0; ly < lh; ly++ {
+			y := ly0 + ly
+			if y < 0 || y >= h {
+				continue
+			}
+			bx := splitBoundaryX(y, h, w) + splitCoreHalf*float64(w)
+			for lx := 0; lx < lw; lx++ {
+				x := lx0 + lx
+				if x < 0 || x >= w || float64(x) < bx {
+					continue
+				}
+				// Alpha-over blend of the layout pixel.
+				lr, lg, lbl, la := lScaled.At(lx, ly).RGBA()
+				if la == 0 {
+					continue
+				}
+				dr, dg, db, _ := dst.At(x, y).RGBA()
+				a := float64(la) / 65535.0
+				dst.Set(x, y, color.RGBA{
+					uint8(((float64(lr) * a) + float64(dr)*(1-a)) / 257),
+					uint8(((float64(lg) * a) + float64(dg)*(1-a)) / 257),
+					uint8(((float64(lbl) * a) + float64(db)*(1-a)) / 257),
+					0xFF,
+				})
+			}
+		}
+	}
+
+	// 4. The bold "/" slash: dark edge under a white core.
+	edgeHalf := splitEdgeHalf * float64(w)
+	coreHalf := splitCoreHalf * float64(w)
+	for y := 0; y < h; y++ {
+		bx := splitBoundaryX(y, h, w)
+		for x := int(bx - edgeHalf); x <= int(bx+edgeHalf); x++ {
+			if x >= 0 && x < w {
+				dst.Set(x, y, splitEdgeColour)
+			}
+		}
+		for x := int(bx - coreHalf); x <= int(bx+coreHalf); x++ {
+			if x >= 0 && x < w {
+				dst.Set(x, y, splitSlashColour)
+			}
+		}
+	}
+	return dst
 }

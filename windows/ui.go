@@ -378,7 +378,13 @@ func (a *App) buildCard(race Race, photoFile string, dpiScale int) {
 	photoView.SetMode(walk.ImageViewModeStretch)
 	photoView.SetMinMaxSize(walk.Size{Width: cardW, Height: photoH},
 		walk.Size{Width: cardW, Height: photoH})
-	if bmp := photoBitmap(photoFile, cardW*dpiScale, photoH*dpiScale, false); bmp != nil {
+	// v1.3 split-photo when the track has a bundled layout;
+	// otherwise the full car photo.
+	bmp := splitPhotoBitmap(photoFile, race.Track, cardW*dpiScale, photoH*dpiScale)
+	if bmp == nil {
+		bmp = photoBitmap(photoFile, cardW*dpiScale, photoH*dpiScale, false)
+	}
+	if bmp != nil {
 		_ = photoView.SetImage(bmp)
 	}
 	rainbowStrip(card)

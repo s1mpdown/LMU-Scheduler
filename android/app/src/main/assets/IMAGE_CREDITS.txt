@@ -1,174 +1,163 @@
-Bundled car photos — Wikimedia Commons
-==========================================
+Bundled car images — RaceControl LiveryHub (from v1.7)
+==========================================================
 
-Photos are matched title-first: if a series names a car, its own
-photo is used; otherwise the photo comes from the class pool.
+Per the project owner's decision, the car photos are in-game
+renders served by RaceControl's LiveryHub (the Le Mans
+Ultimate community livery catalogue). One representative
+livery render per car, preferring Studio 397 Community Team
+/ official entries for a consistent look, composited onto
+a consistent dark-studio backdrop. The apps never fetch
+images at runtime; every image is bundled.
+
+Photos are matched title-first: if a series names a car, its
+own render is used; otherwise the render comes from the
+class pool.
 
 Toyota GR010 Hybrid — Hypercar
-  File:   File:2023 6 Hours of Spa-Francorchamps Toyota Gazoo Racing Toyota GR010 Hybrid No.8 (DSC03836).jpg
-  Author: MarcelX42
-  License: CC BY-SA 4.0
-  Source: https://commons.wikimedia.org/wiki/File:2023_6_Hours_of_Spa-Francorchamps_Toyota_Gazoo_Racing_Toyota_GR010_Hybrid_No.8_(DSC03836).jpg
+  Livery: Toyota Spécial Japan
+  Team:   Garage 67
+  Source: https://www.racecontrol.gg/liveries/1517
 
 Ferrari 499P — Hypercar
-  File:   File:51 Ferrari AF Corse Ferrari 499P Lone Star Le Mans.jpg
-  Author: Dylantk0ch
-  License: CC BY 4.0
-  Source: https://commons.wikimedia.org/wiki/File:51_Ferrari_AF_Corse_Ferrari_499P_Lone_Star_Le_Mans.jpg
+  Livery: Ferrari 499P-F1 Monza 2025 Special Monza-Lauda Tribute
+  Team:   Seex Design Liveries
+  Source: https://www.racecontrol.gg/liveries/11633
 
 Peugeot 9X8 — Hypercar
-  File:   File:2023 6 Hours of Spa-Francorchamps Peugeot TotalEnergies Peugeot 9X8 No.93 (DSC05645).jpg
-  Author: MarcelX42
-  License: CC BY-SA 4.0
-  Source: https://commons.wikimedia.org/wiki/File:2023_6_Hours_of_Spa-Francorchamps_Peugeot_TotalEnergies_Peugeot_9X8_No.93_(DSC05645).jpg
+  Livery: Peugeot WEC 2026
+  Team:   Gazgub Design
+  Source: https://www.racecontrol.gg/liveries/350762
 
 Cadillac V-Series.R — Hypercar
-  File:   File:2023 6 Hours of Spa-Francorchamps Cadillac Racing Cadillac V-Series.R No.3 (DSC07010).jpg
-  Author: MarcelX42
-  License: CC BY-SA 4.0
-  Source: https://commons.wikimedia.org/wiki/File:2023_6_Hours_of_Spa-Francorchamps_Cadillac_Racing_Cadillac_V-Series.R_No.3_(DSC07010).jpg
+  Livery: US SPECIAL #1
+  Team:   Studio 397 Community Team
+  Source: https://www.racecontrol.gg/liveries/626744
 
 Alpine A424 — Hypercar
-  File:   File:2024 6 Hours of Spa-Francorchamps Alpine Endurance Team Alpine A424 No.35 (DSC06252).jpg
-  Author: MarcelX42
-  License: CC BY-SA 4.0
-  Source: https://commons.wikimedia.org/wiki/File:2024_6_Hours_of_Spa-Francorchamps_Alpine_Endurance_Team_Alpine_A424_No.35_(DSC06252).jpg
+  Livery: Renault Elf Classic Alpine Livery
+  Team:   Design by Pope
+  Source: https://www.racecontrol.gg/liveries/380
 
 BMW M Hybrid V8 — Hypercar
-  File:   File:2024-Retro-S BMW M-Hybrid-V8.jpg
-  Author: Wikisympathisant
-  License: CC BY-SA 4.0
-  Source: https://commons.wikimedia.org/wiki/File:2024-Retro-S_BMW_M-Hybrid-V8.jpg
+  Livery: BMW M Team RLL | Sebring 12h special livery
+  Team:   markosliveries
+  Source: https://www.racecontrol.gg/liveries/75635
 
 Porsche 963 — Hypercar
-  File:   File:12 Jota Lone Star Le Mans WEC.jpg
-  Author: Dylantk0ch
-  License: CC BY 4.0
-  Source: https://commons.wikimedia.org/wiki/File:12_Jota_Lone_Star_Le_Mans_WEC.jpg
+  Livery: Bootiful Speed Porsche 963 by Studio 666
+  Team:   Studio 397 Community Team
+  Source: https://www.racecontrol.gg/liveries/56613
 
 Mercedes-AMG GT3 Evo — LMGT3
-  File:   File:Gilbert Korthoff Motorsports's Mercedes-AMG GT3 Evo at the 2021 Road Race Show Case.jpg
-  Author: Arturo Hurtado
-  License: CC BY 2.0
-  Source: https://commons.wikimedia.org/wiki/File:Gilbert_Korthoff_Motorsports%27s_Mercedes-AMG_GT3_Evo_at_the_2021_Road_Race_Show_Case.jpg
+  Livery: #3 Verstappen.Com 24h Nurburgring 2026
+  Team:   Kero_73
+  Source: https://www.racecontrol.gg/liveries/327605
 
 Porsche 911 GT3 R (992) — LMGT3
-  File:   File:AO Racing Porsche 992 GT3 R No. 77.jpg
-  Author: TaurusEmerald
-  License: CC BY-SA 4.0
-  Source: https://commons.wikimedia.org/wiki/File:AO_Racing_Porsche_992_GT3_R_No._77.jpg
+  Livery: 992 WHITE RED BULL IMSA
+  Team:   Paris SG Racing Team
+  Source: https://www.racecontrol.gg/liveries/1840
 
 Ferrari 296 GT3 — LMGT3
-  File:   File:2023 Ferrari 296 GT3 Daytona (cropped).jpg
-  Author: Original:  350z33
-Derivative work:  350z33
-  License: CC BY-SA 4.0
-  Source: https://commons.wikimedia.org/wiki/File:2023_Ferrari_296_GT3_Daytona_(cropped).jpg
+  Livery: LMU Ferrari 296 LMGT3 2024 Livery
+  Team:   Studio 397 Community Team
+  Source: https://www.racecontrol.gg/liveries/5
 
 Lexus RC F GT3 — LMGT3
-  File:   File:Lexus RC-F GT3 (43274160264).jpg
-  Author: Neil
-  License: CC BY 2.0
-  Source: https://commons.wikimedia.org/wiki/File:Lexus_RC-F_GT3_(43274160264).jpg
+  Livery: Fantasy Lexus RC - LMGT3 2024 Livery
+  Team:   Studio 397 Community Team
+  Source: https://www.racecontrol.gg/liveries/14
 
-McLaren 720S GT3 — LMGT3
-  File:   File:Crucial McLaren WGI22 (1).jpg
-  Author: SmackJam
-  License: CC BY-SA 4.0
-  Source: https://commons.wikimedia.org/wiki/File:Crucial_McLaren_WGI22_(1).jpg
+McLaren 720S GT3 Evo — LMGT3
+  Livery: Logitech TRUEFORCE
+  Team:   Studio 397 Community Team
+  Source: https://www.racecontrol.gg/liveries/417194
 
 BMW M4 GT3 — LMGT3
-  File:   File:2022 BMW M4 GT3.jpg
-  Author: MrWalkr
-  License: CC BY-SA 4.0
-  Source: https://commons.wikimedia.org/wiki/File:2022_BMW_M4_GT3.jpg
+  Livery: 2025 Rowe Racing
+  Team:   Guerrilla Racing
+  Source: https://www.racecontrol.gg/liveries/112
 
-Lamborghini Huracán GT3 Evo — LMGT3
-  File:   File:Miguel Ramos, Barwell Motorsport Lamborghini Huracan GT3 Evo, 2019.jpg
-  Author: Interceptor73
-  License: CC BY 2.0
-  Source: https://commons.wikimedia.org/wiki/File:Miguel_Ramos,_Barwell_Motorsport_Lamborghini_Huracan_GT3_Evo,_2019.jpg
+Lamborghini Huracán GT3 Evo2 — LMGT3
+  Livery: SHARK
+  Team:   IRON SHARK
+  Source: https://www.racecontrol.gg/liveries/28652
 
-Aston Martin Vantage GT3 Evo — LMGT3
-  File:   File:Aston Martin Vantage AMR GT3 EVO.jpg
-  Author: HuBu854
-  License: CC BY-SA 4.0
-  Source: https://commons.wikimedia.org/wiki/File:Aston_Martin_Vantage_AMR_GT3_EVO.jpg
+Aston Martin Vantage GT3 — LMGT3
+  Livery: LMU AMR Vantage LMGT3 2024 Livery
+  Team:   Studio 397 Community Team
+  Source: https://www.racecontrol.gg/liveries/3
 
 Ford Mustang GT3 — LMGT3
-  File:   File:Ford Mustang GT3 88 Lone Star Le Mans WEC Proton Competition.jpg
-  Author: Dylantk0ch
-  License: CC BY 4.0
-  Source: https://commons.wikimedia.org/wiki/File:Ford_Mustang_GT3_88_Lone_Star_Le_Mans_WEC_Proton_Competition.jpg
+  Livery: Le Fangs Ultimate Mustang by Studio 666
+  Team:   Studio 397 Community Team
+  Source: https://www.racecontrol.gg/liveries/56616
 
 Chevrolet Corvette Z06 GT3.R — LMGT3
-  File:   File:2024 6 Hours of Spa-Francorchamps TF Sport Chevrolet Corvette Z06 GT3.R No.81 (DSC02653).jpg
-  Author: MarcelX42
-  License: CC BY-SA 4.0
-  Source: https://commons.wikimedia.org/wiki/File:2024_6_Hours_of_Spa-Francorchamps_TF_Sport_Chevrolet_Corvette_Z06_GT3.R_No.81_(DSC02653).jpg
+  Livery: US SPECIAL #2
+  Team:   Studio 397 Community Team
+  Source: https://www.racecontrol.gg/liveries/626745
 
 Oreca 07 — LMP2
-  File:   File:Dragonspeed Oreca 07 Maldonado Silverstone 2018.jpg
-  Author: John Chapman
-  License: CC BY-SA 4.0
-  Source: https://commons.wikimedia.org/wiki/File:Dragonspeed_Oreca_07_Maldonado_Silverstone_2018.jpg
+  Livery: LMU Oreca 07 LMP2 ELMS Livery
+  Team:   Studio 397 Community Team
+  Source: https://www.racecontrol.gg/liveries/43766
 
-Oreca 07 (IDEC Sport) — LMP2
-  File:   File:Idec Sport Oreca 07 - 2019 European Le Mans Series - 4 hours of Silverstone.jpg
-  Author: David Merrett
-  License: CC BY 2.0
-  Source: https://commons.wikimedia.org/wiki/File:Idec_Sport_Oreca_07_-_2019_European_Le_Mans_Series_-_4_hours_of_Silverstone.jpg
+Oreca 07 — LMP2
+  Livery: Billybusters Oreca 07 by Studio 666
+  Team:   Studio 397 Community Team
+  Source: https://www.racecontrol.gg/liveries/56614
 
-Oreca 07 (United Autosports) — LMP2
-  File:   File:Oreca 07 - Philip Hanson, Filipe Albuquerque & William Owen in the Esses at the 2022 Le Mans (53554073990).jpg
-  Author: Martin Lee from London, UK
-  License: CC BY-SA 2.0
-  Source: https://commons.wikimedia.org/wiki/File:Oreca_07_-_Philip_Hanson,_Filipe_Albuquerque_%26_William_Owen_in_the_Esses_at_the_2022_Le_Mans_(53554073990).jpg
+Oreca 07 — LMP2
+  Livery: LMP2 WEC RED BULL livery (ORIGINAL CREATOR)
+  Team:   COP1 Racing Team
+  Source: https://www.racecontrol.gg/liveries/200
 
-Duqueine D08 — LMP3
-  File:   File:Duqueine D08 LMP3 DKR Engineering (54745935184).jpg
-  Author: crash71100
-  License: CC0
-  Source: https://commons.wikimedia.org/wiki/File:Duqueine_D08_LMP3_DKR_Engineering_(54745935184).jpg
-
-Ligier JS P320 — LMP3
-  File:   File:Prototype Cup Germany, Ligier JS P320 (53985546485).jpg
-  Author: Der Alf
-  License: CC BY 2.0
-  Source: https://commons.wikimedia.org/wiki/File:Prototype_Cup_Germany,_Ligier_JS_P320_(53985546485).jpg
+Duqueine D09 — LMP3
+  Livery: LMU Duqueine D09 Livery
+  Team:   Studio 397 Community Team
+  Source: https://www.racecontrol.gg/liveries/372121
 
 Ligier JS P325 — LMP3
-  File:   File:Ligier JS P325 at the 2025 24 Hours of Le Mans.jpg
-  Author: Mickael Le rouzic
-  License: CC BY 4.0
-  Source: https://commons.wikimedia.org/wiki/File:Ligier_JS_P325_at_the_2025_24_Hours_of_Le_Mans.jpg
+  Livery: Le Fangs Ultimate by Studio 666
+  Team:   Studio 397 Community Team
+  Source: https://www.racecontrol.gg/liveries/55100
 
-Ginetta G61-LT-P3 — LMP3
-  File:   File:Prototype Cup Germany, Ginetta G61-LT-P3 (53985113026).jpg
-  Author: Der Alf
-  License: CC BY 2.0
-  Source: https://commons.wikimedia.org/wiki/File:Prototype_Cup_Germany,_Ginetta_G61-LT-P3_(53985113026).jpg
+Ligier JS P325 — LMP3
+  Livery: LMU Ligier JS P325 2025 Livery
+  Team:   Studio 397 Community Team
+  Source: https://www.racecontrol.gg/liveries/66
 
-Porsche 911 RSR — GTE
-  File:   File:Porsche 991 RSR GTE (24460179561).jpg
-  Author: David Merrett from Daventry, England
-  License: CC BY 2.0
-  Source: https://commons.wikimedia.org/wiki/File:Porsche_991_RSR_GTE_(24460179561).jpg
+Ginetta G61-LT-P3 Evo — LMP3
+  Livery: Atlassian Racing Ginetta G61 LMP3 EVO
+  Team:   Studio 397 Community Team
+  Source: https://www.racecontrol.gg/liveries/213248
 
-Ferrari 488 GTE — GTE
-  File:   File:AF Corse Ferrari 488 GTE Pier Guidi Silverstone 2018.jpg
-  Author: John Chapman
-  License: CC BY-SA 4.0
-  Source: https://commons.wikimedia.org/wiki/File:AF_Corse_Ferrari_488_GTE_Pier_Guidi_Silverstone_2018.jpg
+Porsche 911 RSR-19 — GTE
+  Livery: Porsche 911 RSR #91 | Porsche GT Team Le Mans 2019
+  Team:   Gazgub Design
+  Source: https://www.racecontrol.gg/liveries/769912
+
+Ferrari 488 GTE Evo — GTE
+  Livery: IMSA Risi Competizione GTLM 2019
+  Team:   IRL
+  Source: https://www.racecontrol.gg/liveries/763933
 
 Aston Martin Vantage GTE — GTE
-  File:   File:TF Sport Aston Martin Vantage GTE Adam Silverstone 2018.jpg
-  Author: John Chapman
-  License: CC BY-SA 4.0
-  Source: https://commons.wikimedia.org/wiki/File:TF_Sport_Aston_Martin_Vantage_GTE_Adam_Silverstone_2018.jpg
+  Livery: Garage 59 - 2020 GTWorld Challenge
+  Team:   Ryo Designs
+  Source: https://www.racecontrol.gg/liveries/778180
 
 Toyota GR010 Hybrid — multiclass fallback
-  File:   File:2023 6 Hours of Spa-Francorchamps Toyota Gazoo Racing Toyota GR010 Hybrid No.7 (DSC03150).jpg
-  Author: MarcelX42
-  License: CC BY-SA 4.0
-  Source: https://commons.wikimedia.org/wiki/File:2023_6_Hours_of_Spa-Francorchamps_Toyota_Gazoo_Racing_Toyota_GR010_Hybrid_No.7_(DSC03150).jpg
+  Livery: Toyota F1 Livery
+  Team:   saftb racing
+  Source: https://www.racecontrol.gg/liveries/23125
+
+Track layouts (split-photo cards)
+----------------------------------
+No track-layout art is bundled in v1.7: no publicly published
+game-presentation outline could be verified (the game's track
+maps live inside the game installation). Cards therefore use
+the full car photo; the split composition activates per track
+as verified layout files are added. No outline was drawn or
+redrawn for this release.

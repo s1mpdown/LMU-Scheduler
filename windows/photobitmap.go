@@ -39,3 +39,25 @@ func photoBitmap(file string, w, h int, scrim bool) *walk.Bitmap {
 	bitmapCache[key] = bmp
 	return bmp
 }
+
+// splitPhotoBitmap returns the v1.3 split-photo bitmap (car | "/" |
+// track layout) at exactly w×h, or nil when the race's track has no
+// bundled layout — the caller then falls back to photoBitmap.
+func splitPhotoBitmap(file, track string, w, h int) *walk.Bitmap {
+	key := fmt.Sprintf("split|%s|%s|%dx%d", file, track, w, h)
+	bitmapCacheMu.Lock()
+	defer bitmapCacheMu.Unlock()
+	if b, ok := bitmapCache[key]; ok {
+		return b
+	}
+	img := composeSplitPhoto(file, track, w, h)
+	if img == nil {
+		return nil
+	}
+	bmp, err := walk.NewBitmapFromImage(img)
+	if err != nil {
+		return nil
+	}
+	bitmapCache[key] = bmp
+	return bmp
+}

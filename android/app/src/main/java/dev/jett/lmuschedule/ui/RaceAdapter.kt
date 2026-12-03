@@ -11,7 +11,9 @@ import dev.jett.lmuschedule.R
 import dev.jett.lmuschedule.model.Race
 import dev.jett.lmuschedule.model.Schedule
 import dev.jett.lmuschedule.util.ClassImage
+import dev.jett.lmuschedule.util.SplitPhoto
 import dev.jett.lmuschedule.util.TimeFmt
+import dev.jett.lmuschedule.util.TrackLayout
 
 class RaceAdapter : RecyclerView.Adapter<RaceAdapter.Holder>() {
 
@@ -73,7 +75,20 @@ class RaceAdapter : RecyclerView.Adapter<RaceAdapter.Holder>() {
         fun bind(race: Race, photoRes: Int) {
             this.race = race
             val now = System.currentTimeMillis()
-            photo.setImageResource(photoRes)
+            // v1.7 split-photo: when the race's track has a bundled
+            // layout, the photo area becomes car | "/" | layout.
+            // No layout for the track → the full car photo, as before.
+            val layoutRes = TrackLayout.forTrack(race.track)
+            val split = if (layoutRes != 0) {
+                SplitPhoto.compose(itemView.context, photoRes, layoutRes)
+            } else {
+                null
+            }
+            if (split != null) {
+                photo.setImageBitmap(split)
+            } else {
+                photo.setImageResource(photoRes)
+            }
             tier.text = race.tier.uppercase()
             duration.text = "${race.durationMin} min"
             series.text = race.series
