@@ -25,6 +25,7 @@ import dev.jett.lmuschedule.data.ScheduleRepository
 import dev.jett.lmuschedule.data.UpdateChecker
 import dev.jett.lmuschedule.model.Schedule
 import dev.jett.lmuschedule.util.TimeFmt
+import dev.jett.lmuschedule.widget.ScheduleWidgetProvider
 import java.util.UUID
 
 class MainActivity : FragmentActivity() {
@@ -170,6 +171,18 @@ class MainActivity : FragmentActivity() {
         if (!refreshInFlight && ScheduleRepository.isStale(this, STALE_MS)) {
             requestRefresh()
         }
+        // v1.9: opening the app re-renders the widget and re-arms
+        // its rotation chain. The chain's only re-arm paths used to
+        // be its own ticks, the 30-minute system backstop and a
+        // completed refresh — a chain killed or drifted while the
+        // app was away (an update landing on it, One UI deferring
+        // its inexact alarms) could leave the widget stepping
+        // late or not at all, which is how the v1.8 widget tracker
+        // froze on Ari's phone while the in-app one ran. updateAll
+        // renders with advance=false, so the slide position and
+        // the Special dwell count are untouched; it just puts a
+        // fresh frame up and a fresh tick on the clock.
+        ScheduleWidgetProvider.updateAll(this)
     }
 
     /** Shared by the automatic launch check and the UPDATE button. */

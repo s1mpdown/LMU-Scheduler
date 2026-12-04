@@ -343,3 +343,36 @@ the API snapshot. Canonical local copies live in the project tree
   window out of the iconic state first (SW_RESTORE), then
   shows + activates it; the restore-path decision is isolated
   in `windows/panel.go` and unit-tested.
+- v1.9 (versionCode 10) was built locally and delivered as
+  `LMU-Scheduler-v1.9.apk`. ANDROID ONLY — no Windows build:
+  the fix touches no shared seed, outline or tracker logic, and
+  the Windows updater scans recent releases' assets by name, so
+  it keeps finding the v1.4 exe on the v1.8 release; Windows
+  stays v1.4 (see the Windows track note above). Changes — the
+  widget tracker fix (Ari's field report on v1.8, 2026-12-04:
+  "the animation didnt run on the widget, only inside the app").
+  Diagnosis: the data path was never broken — specials always
+  parse from the bundled seed (the fetch cache supplies only
+  races), the outline loads, and `TrackerRender.renderBitmap`
+  builds a fresh frame from the wall-clock phase on every
+  render, so the Special slide entered the loop carrying a live
+  frame. What failed was DELIVERY of the steps: v1.8 advanced
+  the slide on slide age alone (~9 s), and the rotation chain's
+  `setAndAllowWhileIdle` alarms carry no cadence guarantee —
+  deferred past the 9 s window (One UI defers background-app
+  alarms), the slide advanced on its first tick and showed one
+  static frame for its whole life, while the loop itself kept
+  rotating, just slower. Fix, in `ScheduleWidgetProvider`:
+  the Special slide now counts DELIVERED in-place steps in
+  widget prefs and cannot advance until at least 2 have landed
+  (and it has had its ~9 s) — deferral stretches the slide's
+  life instead of freezing the marker; with punctual 3 s ticks
+  the steps complete by ~6 s and the 9 s gate governs exactly
+  as in v1.8. A tap still force-advances immediately. And
+  `MainActivity.onResume` now calls
+  `ScheduleWidgetProvider.updateAll` (advance=false — slide
+  position and dwell count untouched), so opening the app
+  re-renders the widget and re-arms a chain that an update or
+  alarm drift left dead. Battery discipline unchanged (3 s
+  screen-on only while the Special slide is up; 60 s
+  screen-off). Publish with tag `v1.9`, APK asset only.

@@ -80,6 +80,16 @@ import dev.jett.lmuschedule.util.TrackerState
  *    the loop once a data refresh has landed since the finish. The
  *    tracker is ambient — Ari's pace around his own outline, never
  *    live telemetry.
+ *  - v1.9 dwell rule: the Special slide counts DELIVERED in-place
+ *    steps and cannot advance until at least two have landed (plus
+ *    its ~9 s). v1.8 gated on slide age alone; because the chain's
+ *    inexact alarms can be deferred past the whole 9 s window on
+ *    One UI, the slide could advance on its first tick and the
+ *    tracker never visibly moved (Ari's field report, 2026-12-04).
+ *    Opening the app also re-arms the chain now
+ *    (MainActivity.onResume → updateAll), so a chain killed or
+ *    drifted while the app was away restarts from the one action
+ *    the user demonstrably takes.
  */
 class ScheduleWidgetProvider : AppWidgetProvider() {
 
@@ -129,10 +139,15 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
         private const val PREFS = "widget_state"
         private const val KEY_SLIDE = "slide_index"
         private const val KEY_SLIDE_SINCE = "slide_since_ms"
+        private const val KEY_SPECIAL_STEPS = "special_steps"
         private const val KEY_FINISHED_GEN = "special_finished_gen"
         private const val ROTATE_MS = 9_000L
         private const val TRACKER_TICK_MS = 3_000L
         private const val ROTATE_SLOW_MS = 60_000L
+
+        /** v1.9: in-place tracker steps that must be DELIVERED on
+         *  the Special slide before it may advance (see renderAll). */
+        private const val MIN_SPECIAL_STEPS = 2
 
         /** Tracker frame size for the widget background (3:2, RGB_565
          *  on the wire — small enough for the RemoteViews parcel). */
@@ -243,21 +258,56 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             var index = prefs.getInt(KEY_SLIDE, 0)
             var since = prefs.getLong(KEY_SLIDE_SINCE, 0L)
+            var steps = prefs.getInt(KEY_SPECIAL_STEPS, 0)
+            // The slide on screen BEFORE this render decides.
+            val current = slides[Math.floorMod(index, slides.size)]
+            var arrived = false
             if (forceAdvance) {
+                // A tap always advances immediately (v1.3 rule) —
+                // the dwell below never overrides the user.
                 index += 1
                 since = now
+                arrived = true
+            } else if (advance && current.special) {
+                // v1.9 — the frozen-widget-tracker fix. A rotation
+                // tick on the Special slide delivers one in-place
+                // step (this render pushes a fresh tracker frame,
+                // phased from the wall clock). The slide may advance
+                // only once MIN_SPECIAL_STEPS steps have actually
+                // been delivered AND it has had its ~9 s. In v1.8
+                // the age gate alone decided, and setAndAllowWhileIdle
+                // makes no cadence promise — One UI defers these
+                // alarms, so a first tick landing at ≥9 s advanced
+                // the slide immediately and the Special showed one
+                // static frame for its whole life while the loop
+                // itself kept rotating, slower. Counting delivered
+                // steps turns deferral into a longer slide life,
+                // never into a frozen marker: the tracker visibly
+                // moves before the slide is allowed to leave. With
+                // punctual 3 s ticks the steps complete by ~6 s and
+                // the ~9 s gate governs exactly as in v1.8.
+                steps += 1
+                if (steps > MIN_SPECIAL_STEPS && now - since >= ROTATE_MS) {
+                    index += 1
+                    since = now
+                    arrived = true
+                }
             } else if (advance && now - since >= ROTATE_MS) {
                 // A plain tick advances only once the slide has had
-                // its ~9 s; the tightened tracker ticks (3 s) fall
-                // short of that and just re-render in place.
+                // its ~9 s.
                 index += 1
                 since = now
+                arrived = true
             }
             if (since == 0L) since = now
             index = Math.floorMod(index, slides.size)
+            // The arrival frame is not a step; a stale count must
+            // never leak onto a non-Special slide or a fresh showing.
+            if (arrived || !slides[index].special) steps = 0
             prefs.edit()
                 .putInt(KEY_SLIDE, index)
                 .putLong(KEY_SLIDE_SINCE, since)
+                .putInt(KEY_SPECIAL_STEPS, steps)
                 .apply()
 
             for (id in ids) {
