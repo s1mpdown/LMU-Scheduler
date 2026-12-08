@@ -10,11 +10,11 @@ package main
 //   - optionally, the desktop-pinned card on the wallpaper layer
 //     (bottom of the z-order — see pinned.go)
 //
-// Data posture: the public RaceControl schedule pages only, fetched
-// politely (on open when stale >3 h, ~6 h background cadence, a
-// refresh just after each UTC midnight when the new day's slate
-// publishes, manual refresh). Profile badges are self-set locally.
-// No login, no tokens, no profile/rating fetching — ever.
+// Data posture: the signed-out RaceControl public homepage preview
+// only (next few races; ~1 h daily horizon), fetched politely (on
+// open when stale >15 min, ~1 h background cadence, manual refresh).
+// Profile badges are self-set locally. No login, no tokens, no
+// profile/rating fetching — ever.
 
 import (
 	"runtime"
@@ -111,13 +111,12 @@ func (a *App) build() error {
 		a.pinToDesktop()
 	}
 	if a.sched.GeneratedAtMs == 0 ||
-		time.Since(time.UnixMilli(a.sched.GeneratedAtMs)) > 3*time.Hour {
+		time.Since(time.UnixMilli(a.sched.GeneratedAtMs)) > 15*time.Minute {
 		a.refreshAsync(false)
 	}
 	go a.tickerLoop()
 	go a.pinAnimLoop()
 	go a.refreshLoop()
-	go a.boundaryLoop()
 	return nil
 }
 
@@ -151,23 +150,14 @@ func (a *App) pinAnimLoop() {
 	}
 }
 
-// refreshLoop: the polite ~6 h background schedule refresh.
+// refreshLoop: the polite ~1 h background schedule refresh, matching
+// the public preview's ~1 h daily horizon. (The old UTC-midnight
+// boundary loop is gone: the new portal's preview rolls continuously,
+// there is no daily slate drop to catch.)
 func (a *App) refreshLoop() {
-	t := time.NewTicker(6 * time.Hour)
+	t := time.NewTicker(time.Hour)
 	defer t.Stop()
 	for range t.C {
-		a.refreshAsync(false)
-	}
-}
-
-// boundaryLoop: the source only ever publishes the CURRENT UTC day's
-// slate, so the data runs dry every morning — the last starts are gone
-// hours before the next slate exists. Sleep until just after each UTC
-// midnight (00:05, once the new slate is live) and refresh, in
-// addition to the ~6 h cadence. Windows v1.1 (Android v1.4 twin).
-func (a *App) boundaryLoop() {
-	for {
-		time.Sleep(nextBoundaryDelay(time.Now()))
 		a.refreshAsync(false)
 	}
 }
@@ -229,7 +219,7 @@ func (a *App) buildTray() error {
 
 func (a *App) showPanel() {
 	if a.sched.GeneratedAtMs == 0 ||
-		time.Since(time.UnixMilli(a.sched.GeneratedAtMs)) > 3*time.Hour {
+		time.Since(time.UnixMilli(a.sched.GeneratedAtMs)) > 15*time.Minute {
 		a.refreshAsync(false)
 	}
 	// A panel tucked away by minimising is hidden while still in

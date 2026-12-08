@@ -10,45 +10,30 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import androidx.work.workDataOf
 import dev.jett.lmuschedule.widget.ScheduleWidgetProvider
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import java.time.Duration
-import java.time.Instant
-import java.time.ZoneOffset
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 
 /**
- * Background schedule refresh. Cadence is deliberately gentle (see the
- * fetch-posture note in SiteFetcher): one periodic pull every 6 hours,
- * plus a one-time pull when the app is opened with data older than
- * 3 hours, and the manual REFRESH button. Nothing polls per-minute.
+ * Background schedule refresh. Cadence matches the signed-out public
+ * preview's ~1 h daily horizon (see SiteFetcher): one periodic pull
+ * every hour, plus a one-time pull when the app is opened with data
+ * older than 15 minutes, and the manual REFRESH button. Still polite:
+ * one bounded homepage render per pull, nothing polls per-minute.
  *
- * BOUNDARY CHAIN (v1.4): racecontrol.gg's homepage only ever lists the
- * remainder of the CURRENT UTC day — every series' starts stop at the
- * UTC day boundary, so the data bleeds out every morning (the last
- * JST-morning starts are gone hours before the next slate exists).
- * A one-time job is therefore armed for just after each UTC midnight
- * (00:05 UTC, once the new slate is live); when it runs it re-arms
- * the next day's job BEFORE fetching, so the chain survives a failed
- * fetch. WorkManager timing is inexact (doze/battery), so the 6 h
- * periodic and the on-open stale check remain as backstops — the
- * boundary job just makes the common case land minutes after the
- * slate drops instead of hours later.
+ * The v1.4 UTC-midnight boundary chain is gone — the new portal's
+ * preview rolls continuously, there is no daily slate drop to catch.
+ * schedulePeriodic cancels any boundary job an older install left
+ * enqueued so it cannot keep re-arming itself.
  */
 class RefreshWorker(context: Context, params: WorkerParameters) :
     CoroutineWorker(context, params) {
 
-    override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
-        // Boundary jobs re-arm the chain first: even if this fetch
-        // fails, tomorrow's boundary pull is already scheduled.
-        if (inputData.getBoolean(KEY_BOUNDARY, false)) {
-            scheduleNextBoundary(applicationContext)
-        }
-        try {
-            val json = SiteFetcher.fetchScheduleJson()
+    override suspend fun doWork(): Result {
+        return try {
+            // SiteFetcher renders on the main thread internally and
+            // suspends until the cards are extracted (bounded).
+            val json = SiteFetcher.fetchScheduleJson(applicationContext)
             ScheduleRepository.saveFetched(applicationContext, json)
             ScheduleWidgetProvider.updateAll(applicationContext)
             Result.success()
@@ -60,48 +45,22 @@ class RefreshWorker(context: Context, params: WorkerParameters) :
     companion object {
         private const val PERIODIC_NAME = "schedule-refresh-periodic"
         const val ONETIME_NAME = "schedule-refresh-now"
-        private const val BOUNDARY_NAME = "schedule-refresh-boundary"
-        private const val KEY_BOUNDARY = "boundary"
+        private const val LEGACY_BOUNDARY_NAME = "schedule-refresh-boundary"
 
         fun schedulePeriodic(context: Context) {
             val constraints = Constraints.Builder()
                 .setRequiredNetworkType(NetworkType.CONNECTED)
                 .build()
-            val request = PeriodicWorkRequestBuilder<RefreshWorker>(6, TimeUnit.HOURS)
+            val request = PeriodicWorkRequestBuilder<RefreshWorker>(1, TimeUnit.HOURS)
                 .setConstraints(constraints)
                 .build()
-            WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-                PERIODIC_NAME, ExistingPeriodicWorkPolicy.KEEP, request
+            val wm = WorkManager.getInstance(context)
+            // UPDATE (not KEEP) so installs carrying the old 6 h
+            // periodic actually move to the hourly cadence.
+            wm.enqueueUniquePeriodicWork(
+                PERIODIC_NAME, ExistingPeriodicWorkPolicy.UPDATE, request
             )
-        }
-
-        /** Arm the one-time job for just after the next UTC midnight. */
-        fun scheduleNextBoundary(context: Context) {
-            val constraints = Constraints.Builder()
-                .setRequiredNetworkType(NetworkType.CONNECTED)
-                .build()
-            val request = OneTimeWorkRequestBuilder<RefreshWorker>()
-                .setConstraints(constraints)
-                .setInitialDelay(
-                    nextBoundaryDelayMs(System.currentTimeMillis()),
-                    TimeUnit.MILLISECONDS
-                )
-                .setInputData(workDataOf(KEY_BOUNDARY to true))
-                .build()
-            WorkManager.getInstance(context).enqueueUniqueWork(
-                BOUNDARY_NAME, ExistingWorkPolicy.REPLACE, request
-            )
-        }
-
-        /** Ms until the next 00:05 UTC (today's if still ahead, else
-         *  tomorrow's). 00:05, not 00:00: the new slate must be live
-         *  before we pull it. */
-        internal fun nextBoundaryDelayMs(nowMs: Long): Long {
-            val now = Instant.ofEpochMilli(nowMs).atZone(ZoneOffset.UTC)
-            var candidate = now.toLocalDate()
-                .atTime(0, 5).atZone(ZoneOffset.UTC)
-            if (!candidate.isAfter(now)) candidate = candidate.plusDays(1)
-            return Duration.between(now, candidate).toMillis()
+            wm.cancelUniqueWork(LEGACY_BOUNDARY_NAME)
         }
 
         /**

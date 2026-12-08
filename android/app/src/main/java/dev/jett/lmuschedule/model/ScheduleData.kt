@@ -14,9 +14,13 @@ import java.time.Instant
  * JSON shape:
  * {
  *   "generated_at_utc": "2026-12-02T17:48:11Z",
- *   "races":   [ {tier, series, track, duration_min, starts_utc[]}, ... ],
+ *   "races":   [ {tier, series, track, duration_min, starts_utc[],
+ *                  url, dlc_required}, ... ],
  *   "specials":[ ...same race objects... ]
  * }
+ *
+ * url / dlc_required are additive (v2.0 public-preview cards); older
+ * JSON without them parses with empty/false values.
  */
 data class Race(
     val series: String,
@@ -28,7 +32,12 @@ data class Race(
      *  running the user is actually entered in), from the seed's
      *  optional featured_start_utc; null for everything else. The
      *  Special tracker (util/Tracker.kt) anchors to it. */
-    val featuredStartMs: Long? = null
+    val featuredStartMs: Long? = null,
+    /** Official RaceControl event page from the public-preview card;
+     *  empty for hand-seeded/bundled entries. */
+    val url: String = "",
+    /** The card carried a DLC warning label. */
+    val dlcRequired: Boolean = false
 ) {
     fun endOf(startMs: Long): Long = startMs + durationMin * 60_000L
 
@@ -95,7 +104,9 @@ data class Schedule(
                     Instant.parse(featured).toEpochMilli()
                 } catch (e: Exception) {
                     null
-                }
+                },
+                url = o.optString("url"),
+                dlcRequired = o.optBoolean("dlc_required", false)
             )
         }
 
@@ -106,8 +117,14 @@ data class Schedule(
             return out
         }
 
-        /** Parse the main schedule JSON (races; specials in it are ignored in
-         *  favour of the hand-seeded specials file, which is merged here). */
+        /**
+         * Parse the main schedule JSON. Fetched specials (the public
+         * homepage preview now lists them) are merged with the
+         * hand-seeded seed: a fetched card matching a seeded event
+         * folds its starts into the seed entry, whose
+         * featured_start_utc (the tracker anchor) always wins;
+         * unmatched fetched specials are appended.
+         */
         fun parse(mainJson: String, specialsSeedJson: String?): Schedule {
             val root = JSONObject(mainJson)
             val generated = root.optString("generated_at_utc")
@@ -116,12 +133,58 @@ data class Schedule(
             } catch (e: Exception) {
                 0L
             }
+            val fetched = parseRaceArray(root, "specials")
             val specials = if (specialsSeedJson != null) {
-                parseRaceArray(JSONObject(specialsSeedJson), "specials")
+                mergeSpecials(
+                    fetched,
+                    parseRaceArray(JSONObject(specialsSeedJson), "specials")
+                )
             } else {
-                parseRaceArray(root, "specials")
+                fetched
             }
             return Schedule(generatedMs, parseRaceArray(root, "races"), specials)
+        }
+
+        /**
+         * Fold fetched specials into the seeded list. A match is the
+         * same event URL, or the same series name (case-insensitive).
+         * Seeded starts are exact and win: a fetched start within two
+         * minutes of a seeded start is the same running seen through
+         * a rounded countdown, so it is dropped, not duplicated.
+         * featuredStartMs is deliberately untouched.
+         */
+        private fun mergeSpecials(
+            fetched: List<Race>,
+            seeded: List<Race>
+        ): List<Race> {
+            val out = seeded.toMutableList()
+            for (f in fetched) {
+                val idx = out.indexOfFirst { s ->
+                    (f.url.isNotEmpty() && f.url == s.url) ||
+                        f.series.equals(s.series, ignoreCase = true)
+                }
+                if (idx < 0) {
+                    out.add(f)
+                    continue
+                }
+                val s = out[idx]
+                val starts = s.startsMs.toMutableList()
+                for (start in f.startsMs) {
+                    if (starts.none { kotlin.math.abs(it - start) <= 120_000L }) {
+                        starts.add(start)
+                    }
+                }
+                starts.sort()
+                out[idx] = s.copy(
+                    startsMs = starts,
+                    url = s.url.ifEmpty { f.url },
+                    dlcRequired = s.dlcRequired || f.dlcRequired,
+                    durationMin = if (s.durationMin == 0) f.durationMin
+                    else s.durationMin,
+                    track = s.track.ifEmpty { f.track }
+                )
+            }
+            return out
         }
     }
 }

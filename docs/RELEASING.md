@@ -376,3 +376,37 @@ the API snapshot. Canonical local copies live in the project tree
   alarm drift left dead. Battery discipline unchanged (3 s
   screen-on only while the Special slide is up; 60 s
   screen-off). Publish with tag `v1.9`, APK asset only.
+- v2.0 (versionCode 11) + **Windows v1.5** — the new-portal fetcher
+  update + polish pass. RaceControl.gg is now a client-rendered SPA;
+  signed out, its homepage preview shows six daily cards and four
+  special-event cards (anchors `/event/daily/<uuid>` /
+  `/event/specialevent/<uuid>`; leaf text: tier, optional DLC
+  warning, series/event, track, layout, duration, relative
+  countdown). No machine-readable timestamp or public API exists, so
+  starts are derived from the countdown at fetch time, rounded to
+  the minute (far-out specials approximate until seen nearer).
+  Android renders the homepage in a hidden WebView (JS on, honest
+  UA, cookies refused, bounded DOM poll, destroyed after); Windows
+  renders via installed Microsoft Edge headless `--dump-dom` with a
+  throwaway profile; the Python twin uses Playwright. All three
+  share the same card parser (responsive duplicate text collapsed,
+  daily tiers mapped Beginner→Bronze / Intermediate→Silver /
+  Advanced→Gold, specials emitted as tier Special) and the contract
+  gains additive `url` + `dlc_required` fields. Fetched specials now
+  merge with the hand-seeded seed in both clients, preserving the
+  seed's `featured_start_utc` tracker anchor and deduping rounded
+  starts within two minutes. Cadence follows the ~1 h public daily
+  horizon: Android periodic 1 h (UPDATE policy so old installs move)
+  + stale-on-open 15 min, Windows ~1 h + stale-on-open 15 min; the
+  UTC-midnight boundary chain/loop is removed (legacy Android job
+  cancelled). Polish: race cards gain an OPEN RaceControl link and
+  DLC chip when present, nicer duration formatting ("1 h 13 min"),
+  stronger next/countdown hierarchy and bulleted upcoming list;
+  header reads "Public preview · next races only · <time>" with a
+  stale marker; tier empty states explain the preview shows only
+  the next few races; UPDATE/REFRESH are 48dp with a REFRESHING…
+  busy state. Windows mirrors the wording, DLC chip, OPEN link and
+  duration format. `appVersion` in `windows/updater.go` is `1.5`;
+  regenerate the embedded version resource as 1.5.0.0 (see
+  `windows/README.md`). Publish with tag `v2.0`, APK
+  `LMU-Scheduler-v2.0.apk` plus `LMU-Scheduler-Windows-v1.5.exe`.

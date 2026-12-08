@@ -9,20 +9,24 @@ Commons (see `android/app/src/main/assets/IMAGE_CREDITS.txt`).
 ## Design rules (settled — do not relitigate)
 
 - **The schedule fetcher is the app's ONLY contact with RaceControl**,
-  and it reads public schedule pages only. The fetcher is one isolated
-  file (`data/SiteFetcher.kt`, reference implementation
-  `fetcher/fetch_schedule.py`) behind a stable internal JSON contract —
-  the RaceControl.gg portal is being replaced in Dec 2026, and when it
-  lands ONLY the fetcher gets rewritten.
+  and it reads the signed-out public homepage preview only (next few
+  races; the full schedule is login-gated and there is no public API).
+  The fetcher is one isolated file (`data/SiteFetcher.kt`, twins
+  `fetcher/fetch_schedule.py` and `windows/fetcher.go`) behind a stable
+  internal JSON contract. The portal is a client-rendered SPA, so each
+  client renders the homepage (hidden WebView / Edge headless /
+  Playwright) and parses the event-card anchors; starts are derived
+  from the cards' relative countdowns, rounded to the minute.
 - **The app NEVER fetches driver-profile / rating / results data** in
   any form (no login, no token, no scraping). Header DR/SR badges are
   self-set by the user (ProfileStore, SharedPreferences, unset on fresh
   install); the profile tile deep-links to racecontrol.gg in the
   browser. Past Results are typed in by hand, photos from the user's
   own gallery.
-- **Fetcher sips, never gulps**: WorkManager periodic refresh every 6 h
-  + manual refresh; the lineup only changes at the Tuesday ~12:00 UTC
-  reset. Honest User-Agent. No per-minute polling, ever.
+- **Fetcher sips, never gulps**: WorkManager periodic refresh every
+  1 h (matching the preview's ~1 h daily horizon) + refresh-on-open
+  when stale >15 min + manual refresh. Honest User-Agent. No
+  per-minute polling, ever.
 - **The widget stays minimal**: clock, next race, countdown/stopwatch.
   No badges, no results on the widget.
 

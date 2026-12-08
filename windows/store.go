@@ -40,8 +40,9 @@ func dataPath(name string) string { return filepath.Join(dataDir(), name) }
 // ---- schedule ---------------------------------------------------------------
 
 // loadSchedule: last successful fetch cached on disk wins; the bundled
-// snapshot is the first-run fallback. Specials always merge from the
-// hand-seeded file, exactly like the Android repository.
+// snapshot is the first-run fallback. Fetched specials merge with the
+// hand-seeded file (seed featured start preserved), exactly like the
+// Android repository.
 func loadSchedule() *Schedule {
 	main := bundledScheduleJSON
 	if b, err := os.ReadFile(dataPath("schedule_cache.json")); err == nil && len(b) > 0 {

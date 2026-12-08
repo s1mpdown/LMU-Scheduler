@@ -382,15 +382,15 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 return buildSpecialViews(context, views, race, start, now, rt)
             }
             if (race == null || start == null) {
-                // Honest empty state (v1.4): this tier's published
-                // starts have run out for the current UTC day — say
-                // so, and when the new slate lands.
+                // Honest empty state: the public preview only
+                // shows the next few races and this tier has none
+                // in it right now.
                 views.setImageViewResource(R.id.widget_bg, ClassImage.widgetBgFallback())
-                views.setTextViewText(R.id.widget_series, "No more starts in today's schedule")
+                views.setTextViewText(R.id.widget_series, "No races in the public preview")
                 views.setTextViewText(R.id.widget_track, "")
                 views.setTextViewText(
                     R.id.widget_startinfo,
-                    "New slate at ${TimeFmt.nextSlateTime(now)}"
+                    "Refreshes hourly"
                 )
                 views.setTextViewText(R.id.widget_state_label, "")
                 views.setChronometer(R.id.widget_chrono_main, rt, null, false)

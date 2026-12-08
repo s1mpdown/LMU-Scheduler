@@ -118,7 +118,7 @@ func TestTrackerLifecycle(t *testing.T) {
 	r := Race{
 		Series: "6 Hours of Silverstone", Track: "Silverstone (WEC)",
 		Tier: tierSpecial, DurationMin: 360,
-		StartsMs:        []int64{featured - 25 * 3600_000, featured, featured + 5 * 3600_000},
+		StartsMs:        []int64{featured - 25*3600_000, featured, featured + 5*3600_000},
 		FeaturedStartMs: featured,
 	}
 	end := r.endOf(featured)

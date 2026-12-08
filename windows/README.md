@@ -28,12 +28,16 @@ track on the same releases (see `docs/RELEASING.md`).
 
 Same rules as the Android app:
 
-- Schedule data comes only from RaceControl's **public** pages,
-  fetched politely (~6 h background cadence, a refresh just after
-  each UTC midnight — the site only ever publishes the current UTC
-  day, and the new slate lands at 00:00 UTC — on open when stale
-  > 3 h, manual refresh). Special Events come from the same
-  hand-seeded file as Android (`assets/specials_seed.json`).
+- Schedule data comes only from RaceControl's signed-out **public
+  homepage preview** (next few races; full schedule is login-gated,
+  no public API), fetched politely (~1 h background cadence matching
+  the preview's ~1 h daily horizon, on open when stale >15 min,
+  manual refresh). The portal is a client-rendered SPA, so the
+  fetcher renders it with installed Microsoft Edge headless
+  (`--dump-dom`, throwaway profile) and parses the event-card
+  anchors; starts derive from the cards' relative countdowns.
+  Fetched specials merge with the hand-seeded file
+  (`assets/specials_seed.json`), preserving its featured start.
 - The app **never** fetches driver-profile or rating data — no
   login, no token, no scraping. The header badges (default
   “Azuhdi Ari”, DR S1 / SR G3) are self-set via EDIT and stored
@@ -62,14 +66,14 @@ OS, no CGo:
 cd windows
 # one-time: regenerate the icon/version/manifest resource
 go-winres simply --arch amd64 --out rsrc --icon assets/icon.png \
-  --manifest gui --product-version 1.4.0.0 --file-version 1.4.0.0 \
+  --manifest gui --product-version 1.5.0.0 --file-version 1.5.0.0 \
   --product-name "LMU Scheduler" \
   --file-description "LMU Race Schedule - Windows tray companion" \
-  --original-filename "LMU-Scheduler-Windows-v1.4.exe"
+  --original-filename "LMU-Scheduler-Windows-v1.5.exe"
 
 GOOS=windows GOARCH=amd64 CGO_ENABLED=0 \
   go build -ldflags "-H windowsgui -s -w" \
-  -o LMU-Scheduler-Windows-v1.4.exe .
+  -o LMU-Scheduler-Windows-v1.5.exe .
 ```
 
 The pure data layer (schedule model, fetcher, photo law, updater

@@ -12,6 +12,7 @@ package main
 
 import (
 	"fmt"
+	"os/exec"
 	"sort"
 	"strings"
 	"time"
@@ -23,23 +24,23 @@ import (
 // ---- palette (Android res/values/colors.xml) --------------------------------
 
 var (
-	colBg        = walk.RGB(0x0B, 0x0E, 0x14)
-	colSurface   = walk.RGB(0x15, 0x1A, 0x24)
-	colSurface2  = walk.RGB(0x1E, 0x26, 0x35)
-	colText      = walk.RGB(0xF2, 0xF5, 0xF9)
-	colMuted     = walk.RGB(0x9A, 0xA7, 0xB8)
-	colBadgeInk  = walk.RGB(0x14, 0x18, 0x1F)
-	colBronze    = walk.RGB(0xD0, 0x8A, 0x4E)
-	colSilver    = walk.RGB(0xC7, 0xCE, 0xDA)
-	colGold      = walk.RGB(0xFF, 0xC9, 0x3C)
-	colSpecial   = walk.RGB(0xBF, 0x5A, 0xF2)
-	colRainbow1  = walk.RGB(0xFF, 0x3B, 0x30)
-	colRainbow2  = walk.RGB(0xFF, 0xCC, 0x00)
-	colRainbow3  = walk.RGB(0xBF, 0x5A, 0xF2)
-	colDRTop     = walk.RGB(0x8E, 0x99, 0xAC)
-	colDRBottom  = walk.RGB(0xD7, 0xDE, 0xE9)
-	colSRTop     = walk.RGB(0xC9, 0x92, 0x2A)
-	colSRBottom  = walk.RGB(0xF2, 0xC1, 0x4E)
+	colBg       = walk.RGB(0x0B, 0x0E, 0x14)
+	colSurface  = walk.RGB(0x15, 0x1A, 0x24)
+	colSurface2 = walk.RGB(0x1E, 0x26, 0x35)
+	colText     = walk.RGB(0xF2, 0xF5, 0xF9)
+	colMuted    = walk.RGB(0x9A, 0xA7, 0xB8)
+	colBadgeInk = walk.RGB(0x14, 0x18, 0x1F)
+	colBronze   = walk.RGB(0xD0, 0x8A, 0x4E)
+	colSilver   = walk.RGB(0xC7, 0xCE, 0xDA)
+	colGold     = walk.RGB(0xFF, 0xC9, 0x3C)
+	colSpecial  = walk.RGB(0xBF, 0x5A, 0xF2)
+	colRainbow1 = walk.RGB(0xFF, 0x3B, 0x30)
+	colRainbow2 = walk.RGB(0xFF, 0xCC, 0x00)
+	colRainbow3 = walk.RGB(0xBF, 0x5A, 0xF2)
+	colDRTop    = walk.RGB(0x8E, 0x99, 0xAC)
+	colDRBottom = walk.RGB(0xD7, 0xDE, 0xE9)
+	colSRTop    = walk.RGB(0xC9, 0x92, 0x2A)
+	colSRBottom = walk.RGB(0xF2, 0xC1, 0x4E)
 )
 
 func tierColor(tier string) walk.Color {
@@ -441,7 +442,27 @@ func (a *App) buildCard(race Race, photoFile string, dpiScale int) {
 	chip.SetBackground(brushSurface2)
 	chip.SetTextAlignment(walk.AlignCenter)
 	chip.SetMinMaxSize(walk.Size{Width: 64, Height: 20}, walk.Size{Width: 64, Height: 20})
-	label(row, fmt.Sprintf("%d min", race.DurationMin), fontSmall, colMuted)
+	label(row, durationText(race.DurationMin), fontSmall, colMuted)
+	if race.DLCRequired {
+		dlc := label(row, "DLC", fontBadge, colGold)
+		dlc.SetBackground(brushSurface2)
+		dlc.SetTextAlignment(walk.AlignCenter)
+		dlc.SetMinMaxSize(walk.Size{Width: 40, Height: 20}, walk.Size{Width: 40, Height: 20})
+	}
+	if race.URL != "" {
+		open := label(row, "OPEN ↗", fontBadge, colText)
+		open.SetBackground(brushSurface2)
+		open.SetTextAlignment(walk.AlignCenter)
+		open.SetCursor(walk.CursorHand())
+		open.SetMinMaxSize(walk.Size{Width: 64, Height: 20}, walk.Size{Width: 64, Height: 20})
+		open.SetToolTipText("Open this event on RaceControl")
+		url := race.URL
+		open.MouseUp().Attach(func(x, y int, button walk.MouseButton) {
+			if button == walk.LeftButton {
+				_ = exec.Command("rundll32", "url.dll,FileProtocolHandler", url).Start()
+			}
+		})
+	}
 
 	series := label(body, race.Series, fontSeries, colText)
 	series.SetEllipsisMode(walk.EllipsisEnd)
@@ -457,9 +478,9 @@ func (a *App) buildCard(race Race, photoFile string, dpiScale int) {
 	if len(upcoming) > 0 {
 		lines := make([]string, len(upcoming))
 		for i, s := range upcoming {
-			lines[i] = dayTime(s)
+			lines[i] = "• " + dayTime(s)
 		}
-		slotsText = "UPCOMING (LOCAL)\n" + strings.Join(lines, "\n")
+		slotsText = "UPCOMING · LOCAL TIME\n" + strings.Join(lines, "\n")
 	}
 	label(body, slotsText, fontSmall, colMuted)
 
@@ -483,8 +504,8 @@ func (a *App) updateCardTimes(nowMs int64) {
 			ch.next.SetText("No upcoming starts in current data")
 			ch.next.SetTextColor(colMuted)
 		} else {
-			// Honest empty state (v1.1): why, and when the new
-			// slate lands — never a bare "no data".
+			// Honest empty state: the public preview shows only
+			// the next few races — never a bare "no data".
 			ch.next.SetText(noMoreStartsText(nowMs))
 			ch.next.SetTextColor(colMuted)
 		}
@@ -506,9 +527,14 @@ func (a *App) updateUpdatedLabel() {
 		return
 	}
 	if a.sched != nil && a.sched.GeneratedAtMs > 0 {
-		a.updatedLabel.SetText("Schedule as of " + dayTime(a.sched.GeneratedAtMs))
+		text := "Public preview · next races only · " +
+			dayTime(a.sched.GeneratedAtMs)
+		if time.Since(time.UnixMilli(a.sched.GeneratedAtMs)) > 15*time.Minute {
+			text += " · stale"
+		}
+		a.updatedLabel.SetText(text)
 	} else {
-		a.updatedLabel.SetText("Bundled sample data")
+		a.updatedLabel.SetText("Bundled sample · refresh for public preview")
 	}
 }
 

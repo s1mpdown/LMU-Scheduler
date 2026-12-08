@@ -95,11 +95,11 @@ func initPinTheme() {
 // ---- desktop-layer discovery ---------------------------------------------------
 
 var (
-	user32Lazy               = windows.NewLazySystemDLL("user32.dll")
-	procEnumWindows          = user32Lazy.NewProc("EnumWindows")
-	procIsWindow             = user32Lazy.NewProc("IsWindow")
-	procSendMessageTimeoutW  = user32Lazy.NewProc("SendMessageTimeoutW")
-	procFindWindowExW        = user32Lazy.NewProc("FindWindowExW")
+	user32Lazy              = windows.NewLazySystemDLL("user32.dll")
+	procEnumWindows         = user32Lazy.NewProc("EnumWindows")
+	procIsWindow            = user32Lazy.NewProc("IsWindow")
+	procSendMessageTimeoutW = user32Lazy.NewProc("SendMessageTimeoutW")
+	procFindWindowExW       = user32Lazy.NewProc("FindWindowExW")
 )
 
 func utf16Ptr(s string) *uint16 {
@@ -195,14 +195,14 @@ type pinnedCard struct {
 	view *walk.CustomWidget
 	hwnd win.HWND
 
-	slide     int
-	slides    []string
+	slide      int
+	slides     []string
 	slideSince time.Time
-	race      *Race
-	head      int64
-	hasHead   bool
-	photoFile string
-	bmp       *walk.Bitmap
+	race       *Race
+	head       int64
+	hasHead    bool
+	photoFile  string
+	bmp        *walk.Bitmap
 
 	// The Special slide's tracker (v1.4): the race being tracked
 	// and its cached frame (re-rendered whenever the phase moves).
@@ -611,13 +611,12 @@ func (pc *pinnedCard) paint(canvas *walk.Canvas, bounds walk.Rectangle) error {
 				walk.Rectangle{X: 18, Y: 214, Width: pinW - 36, Height: 26}, single)
 		}
 	} else {
-		// Honest empty state (v1.1): this tier's published starts
-		// have run out for the current UTC day — say so, and when
-		// the new slate lands.
-		_ = canvas.DrawText("No more starts in today's schedule",
+		// Honest empty state: the public preview only shows the
+		// next few races and this tier has none in it right now.
+		_ = canvas.DrawText("No races in the public preview",
 			fontPinSeries, colText,
 			walk.Rectangle{X: 18, Y: 150, Width: pinW - 36, Height: 26}, single)
-		_ = canvas.DrawText("New slate at "+nextSlateLocalTime(now.UnixMilli()),
+		_ = canvas.DrawText("Refreshes hourly",
 			fontPinTrack, colMuted,
 			walk.Rectangle{X: 18, Y: 180, Width: pinW - 36, Height: 20}, single)
 	}

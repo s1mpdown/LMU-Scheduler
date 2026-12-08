@@ -8,13 +8,18 @@ package main
 // JSON shape:
 // {
 //   "generated_at_utc": "2026-12-02T17:48:11Z",
-//   "races":   [ {tier, series, track, duration_min, starts_utc[]}, ... ],
+//   "races":   [ {tier, series, track, duration_min, starts_utc[],
+//                  url, dlc_required}, ... ],
 //   "specials":[ ...same race objects... ]
+//
+// url / dlc_required are additive (v2.0 public-preview cards); older
+// JSON without them parses with empty/false values.
 // }
 
 import (
 	"encoding/json"
 	"sort"
+	"strings"
 	"time"
 	"unicode/utf16"
 )
@@ -40,6 +45,11 @@ type Race struct {
 	// event names none. The Special tracker (tracker.go) anchors
 	// to it.
 	FeaturedStartMs int64
+	// URL is the official RaceControl event page (public-preview
+	// cards carry one); empty for hand-seeded/bundled entries.
+	URL string
+	// DLCRequired mirrors the card's DLC warning label.
+	DLCRequired bool
 }
 
 func (r *Race) endOf(startMs int64) int64 { return startMs + int64(r.DurationMin)*60_000 }
@@ -116,12 +126,14 @@ func (s *Schedule) RacesForTier(tier string) []Race {
 // ---- JSON parsing -----------------------------------------------------------
 
 type raceJSON struct {
-	Tier            string   `json:"tier"`
-	Series          string   `json:"series"`
-	Track           string   `json:"track"`
-	DurationMin     int      `json:"duration_min"`
-	StartsUTC       []string `json:"starts_utc"`
-	FeaturedStartUTC string  `json:"featured_start_utc"`
+	Tier             string   `json:"tier"`
+	Series           string   `json:"series"`
+	Track            string   `json:"track"`
+	DurationMin      int      `json:"duration_min"`
+	StartsUTC        []string `json:"starts_utc"`
+	FeaturedStartUTC string   `json:"featured_start_utc"`
+	URL              string   `json:"url"`
+	DLCRequired      bool     `json:"dlc_required"`
 }
 
 type scheduleJSON struct {
@@ -151,6 +163,8 @@ func parseRace(o raceJSON) Race {
 		DurationMin:     o.DurationMin,
 		StartsMs:        starts,
 		FeaturedStartMs: featured,
+		URL:             o.URL,
+		DLCRequired:     o.DLCRequired,
 	}
 }
 
@@ -162,10 +176,11 @@ func parseRaceArray(list []raceJSON) []Race {
 	return out
 }
 
-// ParseSchedule parses the main schedule JSON. Specials come from the
-// hand-seeded seed file when provided (Studio 397 does not publish
-// official specials on the public RaceControl site — in-game only), in
-// favour of any "specials" array inside the main JSON.
+// ParseSchedule parses the main schedule JSON. Fetched specials (the
+// public homepage preview now lists them) are merged with the
+// hand-seeded seed: a fetched card matching a seeded event folds its
+// starts into the seed entry, whose featured_start_utc (the tracker
+// anchor) always wins; unmatched fetched specials are appended.
 func ParseSchedule(mainJSON []byte, specialsSeedJSON []byte) (*Schedule, error) {
 	var root scheduleJSON
 	if err := json.Unmarshal(mainJSON, &root); err != nil {
@@ -179,7 +194,7 @@ func ParseSchedule(mainJSON []byte, specialsSeedJSON []byte) (*Schedule, error) 
 	if specialsSeedJSON != nil {
 		var seed scheduleJSON
 		if err := json.Unmarshal(specialsSeedJSON, &seed); err == nil {
-			specials = parseRaceArray(seed.Specials)
+			specials = mergeSpecials(specials, parseRaceArray(seed.Specials))
 		}
 	}
 	return &Schedule{
@@ -187,6 +202,57 @@ func ParseSchedule(mainJSON []byte, specialsSeedJSON []byte) (*Schedule, error) 
 		Races:         parseRaceArray(root.Races),
 		Specials:      specials,
 	}, nil
+}
+
+// mergeSpecials folds fetched specials into the seeded list. A match
+// is the same event URL, or the same series name (case-insensitive).
+// Seeded starts are exact and win: a fetched start within two minutes
+// of a seeded start is the same running seen through a rounded
+// countdown, so it is dropped rather than duplicated.
+func mergeSpecials(fetched, seeded []Race) []Race {
+	out := make([]Race, len(seeded))
+	copy(out, seeded)
+	for _, f := range fetched {
+		matched := -1
+		for i, s := range out {
+			if (f.URL != "" && f.URL == s.URL) ||
+				strings.EqualFold(f.Series, s.Series) {
+				matched = i
+				break
+			}
+		}
+		if matched < 0 {
+			out = append(out, f)
+			continue
+		}
+		s := &out[matched]
+		for _, start := range f.StartsMs {
+			dupe := false
+			for _, existing := range s.StartsMs {
+				if diff := start - existing; diff >= -120_000 && diff <= 120_000 {
+					dupe = true
+					break
+				}
+			}
+			if !dupe {
+				s.StartsMs = append(s.StartsMs, start)
+			}
+		}
+		sort.Slice(s.StartsMs, func(i, j int) bool { return s.StartsMs[i] < s.StartsMs[j] })
+		if s.URL == "" {
+			s.URL = f.URL
+		}
+		s.DLCRequired = s.DLCRequired || f.DLCRequired
+		if s.DurationMin == 0 {
+			s.DurationMin = f.DurationMin
+		}
+		if s.Track == "" {
+			s.Track = f.Track
+		}
+		// FeaturedStartMs deliberately untouched: the seed's tracker
+		// anchor is the running the user is entered in.
+	}
+	return out
 }
 
 // javaHashCode reproduces Kotlin/Java String.hashCode() exactly (the

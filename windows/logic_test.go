@@ -140,36 +140,6 @@ func TestVersionCompareAndAssetName(t *testing.T) {
 	}
 }
 
-func TestParseBadgesAndDuration(t *testing.T) {
-	now := time.Date(2026, 12, 2, 20, 0, 0, 0, time.UTC)
-	card := `<li class="scheduled-race-card">
-		<span class="tier-badge">beginner</span>
-		<h4>LMGT3 Fixed</h4>
-		<i class="fa-route"></i></span><hr class="hr"><span>Fuji Wec 2023</span>
-		<i class="fa-timer"></i></span><hr class="hr"><span>1 hour 13 minutes</span>
-		<span>2 Dec at 8:10pm</span><span>2 Dec at 9:10pm</span><span>2 Dec at 12:05am</span>
-	</li>`
-	starts := parseBadges(card, now)
-	want := []string{"2026-12-02T20:10:00Z", "2026-12-02T21:10:00Z", "2026-12-03T00:05:00Z"}
-	if len(starts) != len(want) {
-		t.Fatalf("starts = %v", starts)
-	}
-	for i := range want {
-		if starts[i] != want[i] {
-			t.Fatalf("starts[%d] = %s, want %s", i, starts[i], want[i])
-		}
-	}
-	if d := parseDurationMin(card); d != 73 {
-		t.Fatalf("duration = %d, want 73", d)
-	}
-	out := parseHome(card)
-	if !strings.Contains(out, `"series":"LMGT3 Fixed"`) ||
-		!strings.Contains(out, `"tier":"Bronze"`) ||
-		!strings.Contains(out, `"track":"Fuji Wec 2023"`) {
-		t.Fatalf("parseHome output off: %s", out)
-	}
-}
-
 func TestUntilPrecise(t *testing.T) {
 	base := int64(1_000_000_000)
 	cases := []struct {
@@ -189,29 +159,14 @@ func TestUntilPrecise(t *testing.T) {
 	}
 }
 
-func TestNextSlateAndBoundary(t *testing.T) {
-	// 2026-12-03 08:44 JST == 2026-12-02 23:44 UTC: the next slate
-	// drops at 2026-12-03 00:00 UTC == 09:00 JST.
-	jst := time.FixedZone("JST", 9*3600)
-	now := time.Date(2026, 12, 3, 8, 44, 0, 0, jst)
-	wantSlate := time.Date(2026, 12, 3, 0, 0, 0, 0, time.UTC).UnixMilli()
-	if got := nextSlateMs(now.UnixMilli()); got != wantSlate {
-		t.Fatalf("nextSlateMs = %d, want %d", got, wantSlate)
+func TestDurationAndEmptyStateText(t *testing.T) {
+	cases := map[int]string{20: "20 min", 60: "1 h", 73: "1 h 13 min", 144: "2 h 24 min"}
+	for mins, want := range cases {
+		if got := durationText(mins); got != want {
+			t.Fatalf("durationText(%d) = %q, want %q", mins, got, want)
+		}
 	}
-	// Boundary refresh fires at 00:05 UTC: 21 minutes after 23:44 UTC.
-	if d := nextBoundaryDelay(now); d != 21*time.Minute {
-		t.Fatalf("nextBoundaryDelay = %v, want 21m", d)
-	}
-	// Just after a boundary (00:06 UTC), the next one is ~24 h away.
-	after := time.Date(2026, 12, 3, 0, 6, 0, 0, time.UTC)
-	if d := nextBoundaryDelay(after); d != 23*time.Hour+59*time.Minute {
-		t.Fatalf("nextBoundaryDelay(after) = %v, want 23h59m", d)
-	}
-	// The empty-state text carries the local slate time.
-	old := time.Local
-	time.Local = jst
-	defer func() { time.Local = old }()
-	if txt := noMoreStartsText(now.UnixMilli()); !strings.Contains(txt, "new slate at 09:00") {
-		t.Fatalf("noMoreStartsText = %q, want it to name 09:00", txt)
+	if txt := noMoreStartsText(0); !strings.Contains(txt, "public preview") {
+		t.Fatalf("noMoreStartsText = %q, want public-preview wording", txt)
 	}
 }

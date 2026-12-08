@@ -1,146 +1,300 @@
 #!/usr/bin/env python3
 """
-LMU Race Schedule fetcher.
+LMU Race Schedule fetcher (reference twin).
 
-Reads RaceControl.gg's public homepage, whose "Upcoming Daily Races" section
-server-renders one card per series with: tier badge (beginner / intermediate /
-advanced), series name, duration, track, and a marquee of upcoming start-time
-badges like "2 Dec at 5:50pm".
+RaceControl.gg's current public homepage is a client-rendered SPA. Signed
+out, it shows a short public preview: six daily cards and four special-event
+cards. Each card is an anchor to /event/daily/<uuid> or
+/event/specialevent/<uuid>, and its rendered leaf text runs:
 
-Timezone note: the site renders badge times in UTC (verified empirically:
-the first badge on each card lands minutes after fetch time when read as UTC;
-Europe/London equals UTC in winter, so the two are indistinguishable and both
-read correctly as UTC in December).
+    tier, [DLC warning], series/event, track, layout, duration, countdown
 
-Output: clean JSON with start times as UTC ISO timestamps.
-Tier mapping: beginner -> Bronze, intermediate -> Silver, advanced -> Gold.
+There is no machine-readable timestamp or public API in that preview, so a
+start is derived from the relative countdown at fetch time and rounded to
+the nearest minute. Far-out specials are therefore approximate until a
+later fetch sees them nearer. This fetcher never signs in and never reads
+profile, rating, or results data.
 
-Special Events: Studio 397's official special events (e.g. 6 Hours of
-Silverstone) are NOT listed anywhere parseable on the public site (checked
-homepage, /events index, /events keyword search on 2026-12-02) - they are
-published in-game only. The output therefore carries "specials": [] plus a
-note; the Android app merges an optional hand-seeded specials file on top.
+Rendering uses Playwright's Chromium when available. The parser itself is
+dependency-free and is covered by test_fetch_schedule.py.
 """
 import json
 import re
 import sys
-import urllib.request
 from datetime import datetime, timedelta, timezone
+from html.parser import HTMLParser
 
 HOME_URL = "https://racecontrol.gg/"
-UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-      "(KHTML, like Gecko) Chrome/126.0 Safari/537.36")
+USER_AGENT = "LMU-Schedule-Widget/2.0 (personal schedule cache; hourly public preview)"
 
 TIER_MAP = {"beginner": "Bronze", "intermediate": "Silver", "advanced": "Gold"}
-MONTHS = {m: i + 1 for i, m in enumerate(
-    ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
-     "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"])}
-
-BADGE_RE = re.compile(
-    r'(\d{1,2})\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+at\s+'
-    r'(\d{1,2}):(\d{2})\s*(am|pm)', re.I)
+TIERS = {"BEGINNER", "INTERMEDIATE", "ADVANCED"}
+EVENT_HREF_RE = re.compile(r"/event/(daily|specialevent)/[^/?#]+", re.I)
+DURATION_RE = re.compile(r"^(?:(\d+)\s*H)?\s*(?:(\d+)\s*M)?$", re.I)
+COUNTDOWN_RE = re.compile(
+    r"^(?:(\d+)\s*D)?\s*(?:(\d+)\s*H)?\s*(?:(\d+)\s*M)?$", re.I)
 
 
-def fetch(url: str) -> str:
-    req = urllib.request.Request(url, headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=40) as r:
-        return r.read().decode("utf-8", errors="replace")
+def _clean(text):
+    return re.sub(r"\s+", " ", text or "").strip()
 
 
-def parse_duration_min(card_html: str):
-    # Anchor to the Duration row (fa-timer icon), same pattern as Track:
-    # the card contains other digits (image filenames, badge times).
-    m = re.search(r'fa-timer.*?</span>\s*<hr[^>]*>\s*<span[^>]*>\s*([^<]+)',
-                  card_html, re.S)
-    text = m.group(1) if m else card_html
-    hm = re.search(r'(\d+)\s*h(?:ours?)?\s*(?:(\d+)\s*m(?:inutes?)?)?', text, re.I)
-    if hm:
-        return int(hm.group(1)) * 60 + int(hm.group(2) or 0)
-    mm = re.search(r'(\d+)\s*minutes?', text, re.I)
-    return int(mm.group(1)) if mm else None
+def _dedupe_repeated(leaves):
+    """Collapse responsive variants that repeat the whole leaf sequence."""
+    n = len(leaves)
+    for period in range(5, n // 2 + 1):
+        if n % period:
+            continue
+        first = leaves[:period]
+        if all(leaves[i:i + period] == first
+               for i in range(period, n, period)):
+            return first
+    return leaves
 
 
-def parse_badges(card_html: str, now_utc: datetime):
-    """Turn the marquee badges into ordered UTC datetimes.
+def _parse_duration_min(text):
+    m = DURATION_RE.match(_clean(text).upper())
+    if not m or (m.group(1) is None and m.group(2) is None):
+        return None
+    return int(m.group(1) or 0) * 60 + int(m.group(2) or 0)
 
-    Badges are listed in start order. Dates roll forward: whenever a badge's
-    datetime would be earlier than the previous badge's, advance the day.
-    The first badge is anchored to the labelled day/month in the current
-    year, rolled a year forward if it lands far in the past.
-    """
-    out = []
-    prev = None
-    for m in BADGE_RE.finditer(card_html):
-        day, mon, hh, mm, ap = (int(m.group(1)), MONTHS[m.group(2).title()],
-                                int(m.group(3)), int(m.group(4)),
-                                m.group(5).lower())
-        if ap == "pm" and hh != 12:
-            hh += 12
-        if ap == "am" and hh == 12:
-            hh = 0
-        dt = datetime(now_utc.year, mon, day, hh, mm, tzinfo=timezone.utc)
-        if prev is None:
-            # Anchor: if the labelled slot is >12h in the past, it belongs
-            # to the next day/year cycle, not a stale slot.
-            while dt < now_utc - timedelta(hours=12):
-                dt += timedelta(days=1)
+
+def _parse_countdown_min(text):
+    m = COUNTDOWN_RE.match(_clean(text).upper())
+    if not m or all(g is None for g in m.groups()):
+        return None
+    return (int(m.group(1) or 0) * 24 * 60 +
+            int(m.group(2) or 0) * 60 + int(m.group(3) or 0))
+
+
+def _round_to_minute(dt):
+    epoch = dt.timestamp()
+    return datetime.fromtimestamp(
+        int((epoch + 30) // 60) * 60, tz=timezone.utc)
+
+
+def _absolute_url(href):
+    href = (href or "").strip()
+    if href.startswith("/"):
+        return "https://racecontrol.gg" + href
+    return href
+
+
+def parse_card(href, leaves, now_utc):
+    """Parse one rendered event anchor into a contract race dict."""
+    m = EVENT_HREF_RE.search(href or "")
+    if not m:
+        return None
+    kind = m.group(1).lower()
+    leaves = [_clean(x) for x in leaves]
+    leaves = [x for x in leaves if x]
+    leaves = _dedupe_repeated(leaves)
+    if len(leaves) < 6:
+        return None
+
+    tier_raw = leaves[0].lower()
+    if leaves[0].upper() not in TIERS:
+        return None
+    idx = 1
+    dlc_required = False
+    # Optional DLC warning sits between tier and series; tolerate the
+    # label anywhere in the head of the card as wording may vary.
+    while idx < len(leaves) and "DLC" in leaves[idx].upper():
+        dlc_required = True
+        idx += 1
+    rest = leaves[idx:]
+    if len(rest) < 5:
+        return None
+    duration_min = _parse_duration_min(rest[-2])
+    countdown_min = _parse_countdown_min(rest[-1])
+    if duration_min is None or countdown_min is None:
+        return None
+    series = rest[0]
+    track_parts = []
+    for part in rest[1:-2]:
+        if "DLC" in part.upper():
+            dlc_required = True
+        elif part not in track_parts:
+            track_parts.append(part)
+    start = _round_to_minute(now_utc + timedelta(minutes=countdown_min))
+    return {
+        "tier": "Special" if kind == "specialevent" else TIER_MAP[tier_raw],
+        "tier_raw": tier_raw,
+        "series": series,
+        "track": " · ".join(track_parts),
+        "duration_min": duration_min,
+        "starts_utc": [start.strftime("%Y-%m-%dT%H:%M:%SZ")],
+        "url": _absolute_url(href),
+        "dlc_required": dlc_required,
+        "_kind": kind,
+    }
+
+
+def _group(cards):
+    """Merge repeated runnings of the same series/event, earliest first."""
+    groups = {}
+    order = []
+    for card in sorted(cards, key=lambda c: c["starts_utc"][0]):
+        key = (card["tier"], card["series"].lower(), card["track"].lower(),
+               card["duration_min"])
+        if key not in groups:
+            groups[key] = dict(card)
+            order.append(key)
         else:
-            while dt <= prev:
-                dt += timedelta(days=1)
-        out.append(dt)
-        prev = dt
+            g = groups[key]
+            for s in card["starts_utc"]:
+                if s not in g["starts_utc"]:
+                    g["starts_utc"].append(s)
+            g["starts_utc"].sort()
+            g["dlc_required"] = g["dlc_required"] or card["dlc_required"]
+            # url stays with the earliest start (cards are sorted).
+    out = [groups[k] for k in order]
+    for g in out:
+        g.pop("_kind", None)
+    out.sort(key=lambda c: c["starts_utc"][0])
     return out
 
 
-def parse_home(html: str, now_utc: datetime):
-    cards = re.findall(r'scheduled-race-card.*?</li>', html, re.S)
-    races = []
-    for c in cards:
-        tier_m = re.search(r'tier-badge.*?>\s*(beginner|intermediate|advanced)',
-                           c, re.S | re.I)
-        name_m = re.search(r'<h4[^>]*>([^<]+)</h4>', c)
-        if not tier_m or not name_m:
+def parse_cards(cards, now_utc):
+    """cards: iterable of (href, leaf_text_sequence). Returns (races, specials)."""
+    seen_hrefs = set()
+    daily, specials = [], []
+    for href, leaves in cards:
+        url = _absolute_url(href)
+        if url in seen_hrefs:
             continue
-        # Track is the value span after the "Track" label row.
-        track_m = re.search(r'fa-route.*?</span>\s*<hr[^>]*>\s*<span[^>]*>\s*([^<]+)',
-                            c, re.S)
-        starts = parse_badges(c, now_utc)
-        races.append({
-            "tier": TIER_MAP[tier_m.group(1).lower()],
-            "tier_raw": tier_m.group(1).lower(),
-            "series": name_m.group(1).strip(),
-            "track": track_m.group(1).strip() if track_m else "",
-            "duration_min": parse_duration_min(c),
-            "starts_utc": [d.strftime("%Y-%m-%dT%H:%M:%SZ") for d in starts],
-        })
-    return races
+        seen_hrefs.add(url)
+        card = parse_card(href, leaves, now_utc)
+        if card is None:
+            continue
+        (specials if card["_kind"] == "specialevent" else daily).append(card)
+    return _group(daily), _group(specials)
+
+
+class _AnchorParser(HTMLParser):
+    """Collect event anchors and their leaf-element text, in order."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.cards = []
+        self._stack = []       # (tag, href_or_None, leaf_texts, child_count)
+        self._ignore_depth = 0
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ("script", "style", "svg"):
+            self._ignore_depth += 1
+            return
+        if self._ignore_depth:
+            return
+        href = dict(attrs).get("href") if tag == "a" else None
+        if self._stack:
+            t, h, leaves, kids = self._stack[-1]
+            self._stack[-1] = (t, h, leaves, kids + 1)
+        self._stack.append((tag, href, [], 0))
+
+    def handle_startendtag(self, tag, attrs):
+        if self._stack and not self._ignore_depth:
+            t, h, leaves, kids = self._stack[-1]
+            self._stack[-1] = (t, h, leaves, kids + 1)
+
+    def handle_data(self, data):
+        if self._ignore_depth or not self._stack:
+            return
+        text = _clean(data)
+        if text:
+            self._stack[-1][2].append(text)
+
+    def handle_endtag(self, tag):
+        if tag in ("script", "style", "svg"):
+            if self._ignore_depth:
+                self._ignore_depth -= 1
+            return
+        if self._ignore_depth:
+            return
+        # Pop to the matching open tag (tolerates void elements).
+        for i in range(len(self._stack) - 1, -1, -1):
+            if self._stack[i][0] == tag:
+                popped = self._stack[i:]
+                del self._stack[i:]
+                break
+        else:
+            return
+        for t, href, leaves, kids in popped:
+            if t == "a" and href and EVENT_HREF_RE.search(href):
+                self.cards.append((href, leaves))
+            elif self._stack and leaves:
+                # Bubble leaf text up so the anchor sees the sequence.
+                self._stack[-1][2].extend(leaves)
+
+
+def parse_home(html, now_utc):
+    parser = _AnchorParser()
+    parser.feed(html)
+    return parse_cards(parser.cards, now_utc)
+
+
+def fetch_rendered_home():
+    """Render the public homepage with Playwright; clear error if absent."""
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError as exc:
+        raise RuntimeError(
+            "Playwright is not installed; install it (pip install playwright "
+            "&& playwright install chromium) to render the RaceControl "
+            "public homepage.") from exc
+    try:
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(headless=True)
+            try:
+                context = browser.new_context(user_agent=USER_AGENT)
+                page = context.new_page()
+                page.goto(HOME_URL, wait_until="domcontentloaded",
+                          timeout=30_000)
+                page.wait_for_selector(
+                    'a[href*="/event/daily/"]', timeout=25_000)
+                page.wait_for_timeout(750)
+                return page.content()
+            finally:
+                browser.close()
+    except RuntimeError:
+        raise
+    except Exception as exc:
+        raise RuntimeError(
+            f"Could not render the RaceControl public homepage: {exc}"
+        ) from exc
 
 
 def main():
     now = datetime.now(timezone.utc)
-    html = fetch(HOME_URL)
-    races = parse_home(html, now)
+    try:
+        html = fetch_rendered_home()
+    except RuntimeError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    races, specials = parse_home(html, now)
+    if not races:
+        print("error: no daily race cards found on the public homepage "
+              "(maintenance page or layout change?)", file=sys.stderr)
+        return 1
     data = {
         "generated_at_utc": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "source": HOME_URL + " (Upcoming Daily Races section)",
-        "timezone_note": "Badge times on racecontrol.gg read as UTC.",
-        "specials": [],
-        "specials_note": ("Official LMU Special Events are not listed on the "
-                          "public RaceControl site (in-game only) as of "
-                          "2026-12-02; see specials_seed.json for hand-seeded "
-                          "entries."),
+        "source": HOME_URL + " (signed-out public preview cards)",
+        "countdown_note": ("Starts are derived from the public cards' "
+                           "relative countdowns at fetch time, rounded to "
+                           "the minute; far-out specials are approximate."),
         "races": races,
+        "specials": specials,
     }
     out = sys.argv[1] if len(sys.argv) > 1 else "schedule.json"
     with open(out, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2, ensure_ascii=False)
-    total_slots = sum(len(r["starts_utc"]) for r in races)
-    print(f"parsed {len(races)} series, {total_slots} upcoming slots -> {out}")
-    for r in races:
-        first = r["starts_utc"][0] if r["starts_utc"] else "-"
-        print(f"  {r['tier']:<6} {r['series'][:42]:<42} {r['track'][:28]:<28} "
-              f"{r['duration_min']}min  next {first}")
+    print(f"parsed {len(races)} daily series, {len(specials)} specials -> {out}")
+    for r in races + specials:
+        print(f"  {r['tier']:<7} {r['series'][:42]:<42} "
+              f"{r['track'][:28]:<28} {r['duration_min']}min  "
+              f"next {r['starts_utc'][0]}")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

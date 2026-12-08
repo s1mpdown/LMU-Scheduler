@@ -24,38 +24,24 @@ func clockHM(t time.Time) string {
 	return t.Format("3:04")
 }
 
-// nextSlateMs: epoch ms of the next UTC midnight. racecontrol.gg's
-// homepage only ever lists the remainder of the CURRENT UTC day, so
-// that midnight is when the new day's slate is published — the moment
-// a dried-up schedule refills.
-func nextSlateMs(nowMs int64) int64 {
-	t := time.UnixMilli(nowMs).UTC()
-	mid := time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, time.UTC)
-	return mid.Add(24 * time.Hour).UnixMilli()
-}
-
-// nextSlateLocalTime: "09:00" — the next slate drop in local time.
-func nextSlateLocalTime(nowMs int64) string {
-	return time.UnixMilli(nextSlateMs(nowMs)).Local().Format("15:04")
-}
-
-// noMoreStartsText: the honest empty state (Android v1.4 wording) for
-// a series whose published starts have all run out.
-func noMoreStartsText(nowMs int64) string {
-	return "No more starts in today's published schedule · new slate at " +
-		nextSlateLocalTime(nowMs)
-}
-
-// nextBoundaryDelay: time until the next 00:05 UTC refresh boundary.
-// The new day's slate is live from 00:00 UTC; the five minutes of
-// slack keep the boundary fetch from racing the publish.
-func nextBoundaryDelay(now time.Time) time.Duration {
-	u := now.UTC()
-	cand := time.Date(u.Year(), u.Month(), u.Day(), 0, 5, 0, 0, time.UTC)
-	if !cand.After(u) {
-		cand = cand.Add(24 * time.Hour)
+// durationText: "20 min" / "1 h" / "1 h 13 min" / "2 h 24 min".
+func durationText(minutes int) string {
+	if minutes < 60 {
+		return fmt.Sprintf("%d min", minutes)
 	}
-	return cand.Sub(u)
+	h, m := minutes/60, minutes%60
+	if m == 0 {
+		return fmt.Sprintf("%d h", h)
+	}
+	return fmt.Sprintf("%d h %d min", h, m)
+}
+
+// noMoreStartsText: the honest empty state for a series whose public
+// preview starts have all run out. The signed-out homepage only ever
+// shows the next few races, so there is no slate-drop time to name —
+// the next hourly refresh refills it.
+func noMoreStartsText(nowMs int64) string {
+	return "No more starts in the public preview · refreshes hourly"
 }
 
 // untilPrecise: seconds-precision countdown — Ari's rule: "in 3m 20s",

@@ -1,5 +1,7 @@
 package dev.jett.lmuschedule.ui
 
+import android.content.Intent
+import android.net.Uri
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -70,6 +72,8 @@ class RaceAdapter : RecyclerView.Adapter<RaceAdapter.Holder>() {
         private val duration: TextView = itemView.findViewById(R.id.card_duration)
         private val series: TextView = itemView.findViewById(R.id.card_series)
         private val track: TextView = itemView.findViewById(R.id.card_track)
+        private val dlc: TextView = itemView.findViewById(R.id.card_dlc)
+        private val open: TextView = itemView.findViewById(R.id.card_open)
         private val next: TextView = itemView.findViewById(R.id.card_next)
         private val slots: TextView = itemView.findViewById(R.id.card_slots)
 
@@ -108,7 +112,19 @@ class RaceAdapter : RecyclerView.Adapter<RaceAdapter.Holder>() {
                 tracker.bind(null, null)
             }
             tier.text = race.tier.uppercase()
-            duration.text = "${race.durationMin} min"
+            duration.text = TimeFmt.durationText(race.durationMin)
+            dlc.visibility = if (race.dlcRequired) View.VISIBLE else View.GONE
+            if (race.url.isNotEmpty()) {
+                open.visibility = View.VISIBLE
+                open.setOnClickListener {
+                    itemView.context.startActivity(
+                        Intent(Intent.ACTION_VIEW, Uri.parse(race.url))
+                    )
+                }
+            } else {
+                open.visibility = View.GONE
+                open.setOnClickListener(null)
+            }
             series.text = race.series
             track.text = race.track
 
@@ -118,7 +134,8 @@ class RaceAdapter : RecyclerView.Adapter<RaceAdapter.Holder>() {
             slots.text = if (upcoming.isEmpty()) {
                 ""
             } else {
-                "UPCOMING (LOCAL)\n" + upcoming.joinToString("\n") { TimeFmt.dayTime(it) }
+                "UPCOMING · LOCAL TIME\n" +
+                    upcoming.joinToString("\n") { "• " + TimeFmt.dayTime(it) }
             }
             updateTimes(now)
         }
@@ -142,11 +159,9 @@ class RaceAdapter : RecyclerView.Adapter<RaceAdapter.Holder>() {
                     )
                 }
                 else -> {
-                    // Honest empty state (v1.4): the source publishes
-                    // only the current UTC day, so a dried-up daily
-                    // series says why — and when the new slate lands.
-                    // Specials are hand-seeded events, not part of the
-                    // daily slate, so they keep the plain wording.
+                    // Honest empty state: the public preview shows
+                    // only the next few races, so a dried-up daily
+                    // series says why. Specials keep plain wording.
                     next.text = if (race.tier == Schedule.TIER_SPECIAL) {
                         "No upcoming starts in current data"
                     } else {

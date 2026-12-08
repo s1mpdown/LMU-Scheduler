@@ -35,6 +35,7 @@ class MainActivity : FragmentActivity() {
     private lateinit var profileName: TextView
     private lateinit var badgeDr: TextView
     private lateinit var badgeSr: TextView
+    private lateinit var refreshButton: TextView
     private lateinit var resultsButton: TextView
     private lateinit var resultsContainer: View
     private val tabViews = ArrayList<TextView>()
@@ -63,6 +64,7 @@ class MainActivity : FragmentActivity() {
         profileName = findViewById(R.id.profile_name)
         badgeDr = findViewById(R.id.badge_dr)
         badgeSr = findViewById(R.id.badge_sr)
+        refreshButton = findViewById(R.id.refresh_button)
         resultsButton = findViewById(R.id.results_button)
         resultsContainer = findViewById(R.id.results_container)
 
@@ -100,7 +102,7 @@ class MainActivity : FragmentActivity() {
             showResults()
         }
 
-        findViewById<TextView>(R.id.refresh_button).setOnClickListener {
+        refreshButton.setOnClickListener {
             requestRefresh()
         }
 
@@ -132,11 +134,11 @@ class MainActivity : FragmentActivity() {
             }
         }
 
-        // Gentle background cadence: the 6 h periodic plus the
-        // UTC-midnight boundary chain (v1.4). The stale-data catch-up
-        // pull lives in onResume, which also fires right after this.
+        // Polite background cadence: hourly periodic matching the
+        // public preview's ~1 h horizon (also cancels any legacy
+        // boundary job). The stale-data catch-up pull lives in
+        // onResume, which also fires right after this.
         RefreshWorker.schedulePeriodic(this)
-        RefreshWorker.scheduleNextBoundary(this)
         updateUpdatedLabel()
 
         // App update check (throttled inside UpdateChecker, ~6 h cadence).
@@ -151,7 +153,7 @@ class MainActivity : FragmentActivity() {
     override fun onResume() {
         super.onResume()
         // Re-render if the cached data moved while we were away — a
-        // background fetch (6 h periodic, UTC-midnight boundary job)
+        // background fetch (hourly periodic)
         // landing under a backgrounded app swaps the repository cache,
         // and a resumed activity would otherwise keep showing the old
         // stamp forever.
@@ -165,7 +167,7 @@ class MainActivity : FragmentActivity() {
         // stale check used to live only in onCreate. Bringing the app
         // forward from recents never reruns onCreate, so a resumed app
         // never re-checked — on 2026-12-03 the phone sat on a 04:08
-        // fetch at 08:44 (4½ h old, past the 3 h rule) with the Gold
+        // fetch at 08:44 (4½ h old, past the then-3 h rule) with the Gold
         // page bleeding out, and nothing fired. The check lives here
         // now, so EVERY foregrounding re-evaluates it.
         if (!refreshInFlight && ScheduleRepository.isStale(this, STALE_MS)) {
@@ -425,7 +427,8 @@ class MainActivity : FragmentActivity() {
     private fun requestRefresh() {
         if (refreshInFlight) return
         refreshInFlight = true
-        updatedLabel.text = "Refreshing…"
+        setRefreshBusy(true)
+        updatedLabel.text = "Refreshing public preview…"
         val id = RefreshWorker.refreshNow(this)
         currentRefreshId = id
         val wm = WorkManager.getInstance(this)
@@ -439,6 +442,7 @@ class MainActivity : FragmentActivity() {
                     wm.getWorkInfoByIdLiveData(id).removeObserver(observer)
                     if (currentRefreshId == id) {
                         refreshInFlight = false
+                        setRefreshBusy(false)
                         rebuildPager()
                         updateUpdatedLabel()
                     }
@@ -447,6 +451,7 @@ class MainActivity : FragmentActivity() {
                     wm.getWorkInfoByIdLiveData(id).removeObserver(observer)
                     if (currentRefreshId == id) {
                         refreshInFlight = false
+                        setRefreshBusy(false)
                         updateUpdatedLabel()
                     }
                 }
@@ -458,12 +463,21 @@ class MainActivity : FragmentActivity() {
                     wm.getWorkInfoByIdLiveData(id).removeObserver(observer)
                     if (currentRefreshId == id) {
                         refreshInFlight = false
+                        setRefreshBusy(false)
                         updateUpdatedLabel()
                     }
                 }
             }
         }
         wm.getWorkInfoByIdLiveData(id).observe(this, observer)
+    }
+
+    /** REFRESH busy state: label swap + dimmed, taps already guarded
+     *  by refreshInFlight. */
+    private fun setRefreshBusy(busy: Boolean) {
+        refreshButton.text = if (busy) "REFRESHING…" else "REFRESH"
+        refreshButton.alpha = if (busy) 0.55f else 1f
+        refreshButton.isEnabled = !busy
     }
 
     private fun rebuildPager() {
@@ -477,14 +491,17 @@ class MainActivity : FragmentActivity() {
         val s = ScheduleRepository.load(this)
         renderedGeneratedAtMs = s.generatedAtMs
         updatedLabel.text = if (s.generatedAtMs > 0) {
-            "Schedule as of ${TimeFmt.dayTime(s.generatedAtMs)}"
+            val stale = System.currentTimeMillis() - s.generatedAtMs > STALE_MS
+            "Public preview · next races only · " +
+                TimeFmt.dayTime(s.generatedAtMs) +
+                if (stale) " · stale" else ""
         } else {
-            "Bundled sample data"
+            "Bundled sample · refresh for public preview"
         }
     }
 
     companion object {
-        private const val STALE_MS = 3 * 60 * 60 * 1000L
+        private const val STALE_MS = 15 * 60 * 1000L
         private const val RACECONTROL_URL = "https://racecontrol.gg/"
         private const val TAG_RESULTS = "results"
         private const val STATE_SHOWING_RESULTS = "showing_results"

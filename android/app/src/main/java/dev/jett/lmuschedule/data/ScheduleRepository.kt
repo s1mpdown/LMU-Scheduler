@@ -6,10 +6,10 @@ import java.io.File
 
 /**
  * Loads the schedule from (in priority order) the last successful fetch
- * cached in filesDir, or the bundled sample in assets. Special Events come
- * from the hand-seeded assets file: Studio 397 does not publish official
- * specials on the public RaceControl site (in-game only, checked
- * 2026-12-02), so the fetcher never provides them.
+ * cached in filesDir, or the bundled sample in assets. Fetched
+ * specials from the public homepage preview merge with the
+ * hand-seeded assets file in Schedule.parse (seed featured start —
+ * the tracker anchor — is preserved).
  */
 object ScheduleRepository {
     private const val CACHE_FILE = "schedule_cache.json"

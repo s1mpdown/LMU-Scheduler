@@ -88,11 +88,13 @@ class TierFragment : Fragment() {
         adapter.submit(races)
         emptyLabel.visibility = if (races.isEmpty()) View.VISIBLE else View.GONE
         emptyLabel.text = if (tier == "Special") {
-            "No special events in the feed right now.\n\n" +
-                "Studio 397 publishes official Special Events in-game only; " +
-                "seeded events appear here."
+            "No special events in the public preview right now.\n\n" +
+                "The signed-out homepage shows only the next few events; " +
+                "seeded events appear here too."
         } else {
-            "No $tier races in the current schedule data."
+            "No $tier races in the public preview right now.\n\n" +
+                "RaceControl's signed-out homepage shows only the next " +
+                "few races — refresh in a bit and this tier may appear."
         }
     }
 
