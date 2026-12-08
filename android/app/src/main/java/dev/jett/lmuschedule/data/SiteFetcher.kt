@@ -51,9 +51,14 @@ import kotlin.coroutines.resumeWithException
 object SiteFetcher {
 
     private const val HOME_URL = "https://racecontrol.gg/"
+    // A bare custom UA can be bot-walled by the SPA host; present as a
+    // normal Android WebView with the app token appended honestly.
     private const val USER_AGENT =
-        "LMU-Schedule-Widget/2.0 (personal schedule cache; hourly public preview)"
-    private const val RENDER_TIMEOUT_MS = 25_000L
+        "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 " +
+            "(KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36 " +
+            "LMU-Schedule-Widget/2.1"
+    private const val RENDER_TIMEOUT_MS = 20_000L
+    private const val WATCHDOG_MS = 25_000L
     private const val POLL_INTERVAL_MS = 750L
 
     private val TIER_MAP = mapOf(
@@ -162,20 +167,50 @@ object SiteFetcher {
                 }
             }
 
+            // Hard watchdog: the poll timeout only runs inside the
+            // evaluateJavascript callback, and a detached WebView can
+            // stall that callback indefinitely (v2.0 field report:
+            // stuck on REFRESHING). This timer is independent of the
+            // WebView and guarantees the worker always settles.
+            handler.postDelayed({
+                fail(
+                    "RaceControl public preview did not render in time " +
+                        "— keeping the last schedule"
+                )
+            }, WATCHDOG_MS)
+
             handler.post {
                 if (finished) return@post
                 try {
-                    // Signed-out only: no cookies are accepted or sent.
-                    CookieManager.getInstance().setAcceptCookie(false)
+                    // Signed-out only. Site cookies stay inside the
+                    // app WebView (never a user login); refusing them
+                    // can stall the SPA/edge checks.
+                    CookieManager.getInstance().setAcceptCookie(true)
                     val wv = WebView(context.applicationContext)
                     webView = wv
+                    // Give the detached WebView a real viewport and
+                    // resume its timers, or SPA rendering can stall.
+                    wv.layoutParams = android.view.ViewGroup.LayoutParams(
+                        1080, 1920
+                    )
+                    wv.measure(
+                        android.view.View.MeasureSpec.makeMeasureSpec(
+                            1080, android.view.View.MeasureSpec.EXACTLY
+                        ),
+                        android.view.View.MeasureSpec.makeMeasureSpec(
+                            1920, android.view.View.MeasureSpec.EXACTLY
+                        )
+                    )
+                    wv.layout(0, 0, 1080, 1920)
+                    wv.onResume()
+                    wv.resumeTimers()
                     @SuppressLint("SetJavaScriptEnabled")
                     wv.settings.apply {
                         javaScriptEnabled = true
                         domStorageEnabled = true
                         databaseEnabled = false
                         cacheMode = WebSettings.LOAD_NO_CACHE
-                        loadsImagesAutomatically = false
+                        loadsImagesAutomatically = true
                         userAgentString = USER_AGENT
                     }
                     wv.webViewClient = object : WebViewClient() {

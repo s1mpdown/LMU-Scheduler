@@ -453,6 +453,14 @@ class MainActivity : FragmentActivity() {
                         refreshInFlight = false
                         setRefreshBusy(false)
                         updateUpdatedLabel()
+                        if (info.state == WorkInfo.State.FAILED) {
+                            Toast.makeText(
+                                this,
+                                info.outputData.getString("error")
+                                    ?: "Refresh failed — keeping last schedule",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
                     }
                 }
                 info.state == WorkInfo.State.ENQUEUED && sawRunning -> {

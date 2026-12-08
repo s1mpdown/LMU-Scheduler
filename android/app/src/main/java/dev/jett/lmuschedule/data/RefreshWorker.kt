@@ -10,6 +10,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import androidx.work.workDataOf
 import dev.jett.lmuschedule.widget.ScheduleWidgetProvider
 import java.util.UUID
 import java.util.concurrent.TimeUnit
@@ -38,7 +39,13 @@ class RefreshWorker(context: Context, params: WorkerParameters) :
             ScheduleWidgetProvider.updateAll(applicationContext)
             Result.success()
         } catch (e: Exception) {
-            Result.retry()
+            // Failure, not retry: retry backoff left the UI/worker in
+            // limbo and hammered a struggling render. The hourly
+            // periodic is the next attempt; manual refresh can retry
+            // immediately by hand.
+            Result.failure(
+                workDataOf("error" to (e.message ?: "Refresh failed"))
+            )
         }
     }
 

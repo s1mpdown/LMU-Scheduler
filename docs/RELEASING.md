@@ -410,3 +410,12 @@ the API snapshot. Canonical local copies live in the project tree
   regenerate the embedded version resource as 1.5.0.0 (see
   `windows/README.md`). Publish with tag `v2.0`, APK
   `LMU-Scheduler-v2.0.apk` plus `LMU-Scheduler-Windows-v1.5.exe`.
+- v2.1 (versionCode 12) Android-only hotfix: v2.0 could sit on
+  REFRESHING indefinitely when the detached WebView stalled its
+  evaluateJavascript callback (the poll timeout lived inside that
+  callback). v2.1 adds an independent 25 s watchdog, gives the
+  WebView a real viewport/resumed timers, presents a normal Android
+  WebView UA with the app token appended, allows site cookies inside
+  the app WebView, and makes refresh failure terminal with the error
+  shown instead of retry backoff. Publish with tag `v2.1`, APK only;
+  Windows v1.5 stays on the v2.0 release.
