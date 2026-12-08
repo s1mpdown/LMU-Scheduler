@@ -54,7 +54,7 @@ var tierMap = map[string]string{
 
 var (
 	anchorRe    = regexp.MustCompile(`(?is)<a\b[^>]*\bhref\s*=\s*["']([^"']+)["'][^>]*>(.*?)</a>`)
-	eventHrefRe = regexp.MustCompile(`(?i)/event/(daily|specialevent)/[^/?#]+`)
+	eventHrefRe = regexp.MustCompile(`(?i)/event/(daily|special(?:event)?)/[^/?#]+`)
 	tagRe       = regexp.MustCompile(`(?s)<[^>]+>`)
 	durationRe  = regexp.MustCompile(`(?i)^(?:(\d+)\s*H)?\s*(?:(\d+)\s*M)?$`)
 	countdownRe = regexp.MustCompile(`(?i)^(?:(\d+)\s*D)?\s*(?:(\d+)\s*H)?\s*(?:(\d+)\s*M)?$`)
@@ -311,7 +311,7 @@ func parseCard(href string, leaves []string, now time.Time) (fetchRace, bool) {
 	start := now.Add(time.Duration(countdownMin) * time.Minute).UTC()
 	start = start.Add(30 * time.Second).Truncate(time.Minute)
 	tier := tierMap[tierRaw]
-	if kind == "specialevent" {
+	if strings.HasPrefix(kind, "special") {
 		tier = tierSpecial
 	}
 	return fetchRace{
@@ -386,7 +386,7 @@ func parseCards(cards []renderedCard, now time.Time) (races, specials []fetchRac
 		if !ok {
 			continue
 		}
-		if card.kind == "specialevent" {
+		if strings.HasPrefix(card.kind, "special") {
 			special = append(special, card)
 		} else {
 			daily = append(daily, card)

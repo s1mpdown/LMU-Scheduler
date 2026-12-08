@@ -29,7 +29,7 @@ USER_AGENT = "LMU-Schedule-Widget/2.0 (personal schedule cache; hourly public pr
 
 TIER_MAP = {"beginner": "Bronze", "intermediate": "Silver", "advanced": "Gold"}
 TIERS = {"BEGINNER", "INTERMEDIATE", "ADVANCED"}
-EVENT_HREF_RE = re.compile(r"/event/(daily|specialevent)/[^/?#]+", re.I)
+EVENT_HREF_RE = re.compile(r"/event/(daily|special(?:event)?)/[^/?#]+", re.I)
 DURATION_RE = re.compile(r"^(?:(\d+)\s*H)?\s*(?:(\d+)\s*M)?$", re.I)
 COUNTDOWN_RE = re.compile(
     r"^(?:(\d+)\s*D)?\s*(?:(\d+)\s*H)?\s*(?:(\d+)\s*M)?$", re.I)
@@ -118,7 +118,7 @@ def parse_card(href, leaves, now_utc):
             track_parts.append(part)
     start = _round_to_minute(now_utc + timedelta(minutes=countdown_min))
     return {
-        "tier": "Special" if kind == "specialevent" else TIER_MAP[tier_raw],
+        "tier": "Special" if kind.startswith("special") else TIER_MAP[tier_raw],
         "tier_raw": tier_raw,
         "series": series,
         "track": " · ".join(track_parts),
@@ -167,7 +167,7 @@ def parse_cards(cards, now_utc):
         card = parse_card(href, leaves, now_utc)
         if card is None:
             continue
-        (specials if card["_kind"] == "specialevent" else daily).append(card)
+        (specials if card["_kind"].startswith("special") else daily).append(card)
     return _group(daily), _group(specials)
 
 

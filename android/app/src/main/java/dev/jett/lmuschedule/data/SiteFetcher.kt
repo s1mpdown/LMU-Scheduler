@@ -29,7 +29,7 @@ import kotlin.coroutines.resumeWithException
  *  2026-12-09) is a client-rendered SPA. Its public homepage
  *  preview shows six daily cards and four special-event
  *  cards; each card anchors to /event/daily/<uuid> or
- *  /event/specialevent/<uuid> and its rendered leaf text runs
+ *  /event/special/<uuid> (older: specialevent) and its rendered leaf text runs
  *  tier, [DLC warning], series/event, track, layout,
  *  duration, relative countdown. No machine-readable
  *  timestamp or public API is exposed, so starts are derived
@@ -56,7 +56,7 @@ object SiteFetcher {
     private const val USER_AGENT =
         "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 " +
             "(KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36 " +
-            "LMU-Schedule-Widget/2.1"
+            "LMU-Schedule-Widget/2.2"
     private const val RENDER_TIMEOUT_MS = 20_000L
     private const val WATCHDOG_MS = 25_000L
     private const val POLL_INTERVAL_MS = 750L
@@ -67,7 +67,7 @@ object SiteFetcher {
         "advanced" to "Gold"
     )
     private val EVENT_HREF_RE =
-        Regex("""/event/(daily|specialevent)/[^/?#]+""", RegexOption.IGNORE_CASE)
+        Regex("""/event/(daily|special(?:event)?)/[^/?#]+""", RegexOption.IGNORE_CASE)
     private val DURATION_RE =
         Regex("""^(?:(\d+)\s*H)?\s*(?:(\d+)\s*M)?$""", RegexOption.IGNORE_CASE)
     private val COUNTDOWN_RE =
@@ -79,7 +79,7 @@ object SiteFetcher {
     private val EXTRACT_JS = """
         (function() {
           var anchors = document.querySelectorAll(
-            'a[href*="/event/daily/"], a[href*="/event/specialevent/"]');
+            'a[href*="/event/daily/"], a[href*="/event/special/"] , a[href*="/event/specialevent/"]');
           var cards = [];
           anchors.forEach(function(a) {
             var leaves = [];
@@ -89,6 +89,10 @@ object SiteFetcher {
                 if (t) leaves.push(t);
               }
             });
+            var lines = (a.innerText || '').split(/\n+/).map(function(x){
+              return x.replace(/\s+/g, ' ').trim();
+            }).filter(function(x){ return x; });
+            if (lines.length >= 5) leaves = lines;
             if (leaves.length === 0) {
               var t = (a.textContent || '').replace(/\s+/g, ' ').trim();
               if (t) leaves.push(t);
@@ -246,6 +250,13 @@ object SiteFetcher {
                         fail("RaceControl homepage render was interrupted")
                         return@Runnable
                     }
+                    // Nudge lazy sections/carousels to render.
+                    wv.evaluateJavascript(
+                        "window.scrollBy(0, 700);" +
+                            "if (window.innerHeight + window.scrollY >=" +
+                            " document.body.scrollHeight - 50)" +
+                            " window.scrollTo(0, 0);", null
+                    )
                     wv.evaluateJavascript(EXTRACT_JS) { raw ->
                         if (finished) return@evaluateJavascript
                         try {
@@ -256,10 +267,13 @@ object SiteFetcher {
                             val daily = cards.count {
                                 it.href.contains("/event/daily/", ignoreCase = true)
                             }
+                            val parsedDaily = try {
+                                parseCards(cards, System.currentTimeMillis()).first.size
+                            } catch (_: Exception) { 0 }
                             val nowMs = System.currentTimeMillis()
                             when {
                                 // SPA rendered: enough cards to trust it.
-                                daily >= 3 || cards.size >= 6 ->
+                                parsedDaily >= 3 || (parsedDaily >= 1 && elapsed >= 8_000L) ->
                                     succeed(buildScheduleJson(cards, nowMs))
                                 body.contains("UNDERGOING MAINTENANCE", true) &&
                                     cards.isEmpty() && pageFinished -> {
@@ -274,13 +288,15 @@ object SiteFetcher {
                                     }
                                 }
                                 elapsed >= RENDER_TIMEOUT_MS -> {
-                                    if (daily >= 1) {
+                                    if (parsedDaily >= 1) {
                                         succeed(buildScheduleJson(cards, nowMs))
                                     } else {
                                         fail(
-                                            "No daily race cards found on the " +
-                                                "RaceControl public homepage " +
-                                                "(maintenance page or layout change?)"
+                                            "No daily race cards parsed " +
+                                                "(raw cards ${cards.size}, " +
+                                                "daily links $daily). " +
+                                                "Page starts: " +
+                                                body.take(90)
                                         )
                                     }
                                 }
@@ -388,7 +404,7 @@ object SiteFetcher {
             val url = absoluteUrl(card.href)
             if (!seen.add(url)) continue
             val parsed = parseCard(card.href, card.leaves, nowMs) ?: continue
-            if (parsed.kind == "specialevent") specials.add(parsed)
+            if (parsed.kind.startsWith("special")) specials.add(parsed)
             else daily.add(parsed)
         }
         return daily to specials
@@ -401,24 +417,34 @@ object SiteFetcher {
     ): ParsedCard? {
         val kind = EVENT_HREF_RE.find(href)?.groupValues?.get(1)?.lowercase()
             ?: return null
-        val leaves = dedupeRepeated(
+        val allLeaves = dedupeRepeated(
             rawLeaves.map { cleanText(it) }.filter { it.isNotEmpty() }
         )
+        val tierIdx = allLeaves.indexOfFirst {
+            it.lowercase() in TIER_MAP
+        }
+        if (tierIdx < 0) return null
+        val leaves = allLeaves.subList(tierIdx, allLeaves.size)
         if (leaves.size < 6) return null
         val tierRaw = leaves[0].lowercase()
         val mappedTier = TIER_MAP[tierRaw] ?: return null
-        var idx = 1
-        var dlc = false
-        while (idx < leaves.size && leaves[idx].contains("DLC", ignoreCase = true)) {
-            dlc = true
-            idx++
+        var dlc = leaves.any { it.contains("DLC", ignoreCase = true) }
+        // Duration/countdown are the last two time-like leaves; extra
+        // badges after them must not break the parse.
+        var countdownIdx = -1
+        for (i in leaves.size - 1 downTo 2) {
+            if (parseCountdownMin(leaves[i]) != null &&
+                parseDurationMin(leaves[i - 1]) != null
+            ) { countdownIdx = i; break }
         }
-        val rest = leaves.subList(idx, leaves.size)
-        if (rest.size < 5) return null
-        val durationMin = parseDurationMin(rest[rest.size - 2]) ?: return null
-        val countdownMin = parseCountdownMin(rest[rest.size - 1]) ?: return null
+        if (countdownIdx < 0) return null
+        val durationMin = parseDurationMin(leaves[countdownIdx - 1]) ?: return null
+        val countdownMin = parseCountdownMin(leaves[countdownIdx]) ?: return null
+        val rest = leaves.subList(1, countdownIdx - 1)
+            .filter { !it.contains("DLC", ignoreCase = true) }
+        if (rest.size < 3) return null
         val trackParts = ArrayList<String>()
-        for (part in rest.subList(1, rest.size - 2)) {
+        for (part in rest.subList(1, rest.size)) {
             if (part.contains("DLC", ignoreCase = true)) {
                 dlc = true
             } else if (part !in trackParts) {
@@ -428,7 +454,7 @@ object SiteFetcher {
         val startMs = roundToMinute(nowMs + countdownMin * 60_000L)
         return ParsedCard(
             kind = kind,
-            tier = if (kind == "specialevent") "Special" else mappedTier,
+            tier = if (kind.startsWith("special")) "Special" else mappedTier,
             tierRaw = tierRaw,
             series = rest[0],
             track = trackParts.joinToString(" · "),

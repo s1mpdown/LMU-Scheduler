@@ -11,8 +11,8 @@ android {
         applicationId = "dev.jett.lmuschedule"
         minSdk = 26
         targetSdk = 34
-        versionCode = 12
-        versionName = "2.1"
+        versionCode = 13
+        versionName = "2.2"
     }
 
     // SIGNING — update continuity rule: every build Ari installs must be
